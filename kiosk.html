@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <html>
 <head>
+<meta charset="utf-8">
+<title>ENP Sign-In</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!-- ENP Sign-In (tablet). Version 0.4 (history at end of file) -->
 <style>
@@ -60,7 +62,7 @@
   .toast { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); background: #1D355F; color: #fff; padding: 16px 28px; border-radius: 30px; font-size: 20px; font-weight: 700; display: none; box-shadow: 0 6px 20px rgba(0,0,0,.25); }
 </style>
 <script>
-/* ENP web shell 0.1: talks to the Apps Script web app with no Google sign-in. */
+/* ENP web shell 0.11: talks to the Apps Script web app with no Google sign-in. */
 (function () {
   var API = "https://script.google.com/macros/s/AKfycbxSaLcMWr89ABouorlLNySemLoDn_oGKDb9BtSyI3YEpzB09rV0oxIldf_hwHsaTejE/exec";
   function rpc(fn, args) {
