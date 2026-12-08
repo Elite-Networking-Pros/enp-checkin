@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ENP Check-In</title>
 <meta charset="utf-8">
-<!-- ENP Check-In form. Version 1.92 (history at end of file). -->
+<!-- ENP Check-In form. Version 1.93 (history at end of file). -->
 <style>
   * { box-sizing: border-box; }
   body { margin: 0; background: #f4f6fa; font-family: Arial, Helvetica, sans-serif; color: #1a1f2b; }
@@ -1295,13 +1295,18 @@ function guestForm(msg) {
   const mk = (id, ph, o) => h('input', Object.assign({ class: 'inp', id: id, placeholder: ph || '', autocomplete: 'off' }, o || {}));
   const nm = mk('g_n', 'First and last name', { maxlength: 80 }), bz = mk('g_b', 'Company', { maxlength: 100 }), pr = mk('g_p', 'What they do, e.g. Realtor', { maxlength: 60 }),
     ph = mk('g_ph', '', { inputmode: 'tel', maxlength: 40 }), em = mk('g_e', 'name@company.com', { inputmode: 'email', autocapitalize: 'off', maxlength: 120 }),
-    nt = mk('g_nt', 'Optional: which Wednesday, how you know them', { maxlength: 200 });
+    nt = mk('g_nt', 'Optional: how you know them', { maxlength: 200 });
+  const ms = h('select', { class: 'inp', id: 'g_m' }, (S.guestMeetings || []).map(m => h('option', { value: m.date }, m.label)));
+  const iv = h('input', { type: 'checkbox', id: 'g_iv' }); iv.checked = true;
+  const ivRow = h('label', { style: 'display:flex;gap:10px;align-items:flex-start;font-size:15px;cursor:pointer' }, iv,
+    h('span', null, 'Email them an invitation', h('span', { class: 'opt', style: 'display:block' }, 'With the date, time, place and what to expect, from you. Replies come to you, and you get a copy. Needs their email.')));
   const btn = h('button', { class: 'btn', type: 'button' }, 'Register guest');
   btn.addEventListener('click', () => {
     if (!nm.value.trim()) return showErr(box, 'Enter your guest’s name.');
     if (!ph.value.trim() && !em.value.trim()) return showErr(box, 'Enter a phone number or an email for your guest.');
-    call('saveGuest', [S.code, { name: nm.value, business: bz.value, profession: pr.value, phone: ph.value, email: em.value, note: nt.value }], btn, box,
-      () => guestForm(nm.value.trim() + ' is registered. Thanks for inviting them!'));
+    const who = nm.value.trim();
+    call('saveGuest', [S.code, { name: nm.value, business: bz.value, profession: pr.value, phone: ph.value, email: em.value, note: nt.value, meeting: ms.value, invite: iv.checked }], btn, box,
+      r => guestForm(who + ' is registered. ' + (r && r.mail ? (r.mail.sent ? 'The invitation email is on its way, with a copy to you.' : 'The invitation email couldn’t be sent (' + r.mail.reason + '), so please reach out to them yourself.') : iv.checked && !em.value.trim() ? 'No email address, so no invitation was sent: reach out to them yourself.' : '') + ' Thanks for inviting them!'));
   });
   const mine = S.guestList || [];
   const items = mine.map(g => {
@@ -1311,12 +1316,13 @@ function guestForm(msg) {
     conf.append('Remove ' + g.other + '? They come off this week’s count, and off the visitor list if nobody has followed up yet.', h('div', { class: 'acts' }, yes, h('button', { type: 'button', class: 'no', onclick: () => conf.classList.add('hide') }, 'Keep')));
     return h('div', { class: 'card', style: 'gap:6px' }, h('div', { style: 'font-size:15px' }, h('strong', null, g.other)),
       h('div', { class: 't2' }, [g.description, g.phone, g.email].filter(String).join(' · ')),
+      g.meetingOn ? h('div', { class: 't2' }, 'Invited for ' + ((S.guestMeetings || []).find(m => m.date === g.meetingOn) || { label: g.meetingOn }).label) : null,
       h('div', { class: 'acts' }, h('button', { type: 'button', class: 'del', onclick: () => conf.classList.remove('hide') }, 'Delete')), conf);
   });
   render('Invite a Guest', h('div', { class: 'pad' },
     msg ? h('div', { class: 'ok' }, msg) : null,
     h('p', { class: 'help' }, 'Register each person you invite. They go on ENP’s visitor list so the Membership Coordinator can follow up, and they count toward your guests this week.'),
-    h('div', { class: 'card' }, field('Guest’s name', nm), field('Company', bz), field('Profession (optional)', pr), field('Phone', ph), field('Email', em), field('Note', nt),
+    h('div', { class: 'card' }, field('Guest’s name', nm), field('Company', bz), field('Profession (optional)', pr), field('Phone', ph), field('Email', em), field('Which meeting?', ms), ivRow, field('Note', nt),
       h('p', { class: 'help', style: 'margin-top:-6px' }, 'A phone number or an email is required.')),
     box, btn,
     h('div', { class: 'sect' }, 'REGISTERED THIS WEEK'),
@@ -1330,6 +1336,7 @@ home();
 </script>
 <!--
 Version history
+1.93 2026-12-08  Invite a guest: pick which meeting, and email them an invitation (on by default).
 1.92 2026-12-08  Meeting manager: planned times read correctly when the Sheet stores the start as a time (was NaN:NaN);
                  Weekly Ask shows Member x of y and the timer, with no names (members go around the room).
 1.91 2026-12-08  Schedule manager uses the Rotation and Rotation topic columns (Hot Seat on Week 3); swap part Rotation.
