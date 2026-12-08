@@ -1,0 +1,1393 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!-- ENP Check-In form. Version 1.92 (history at end of file). -->
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #f4f6fa; font-family: Arial, Helvetica, sans-serif; color: #1a1f2b; }
+  .wrap { max-width: 480px; margin: 0 auto; min-height: 100vh; }
+  .top { background: #fff; padding: 12px 20px; display: flex; align-items: center; gap: 12px; border-bottom: 1px solid #dde3ec; }
+  .top img { width: 48px; height: 48px; }
+  .t1 { font-size: 19px; font-weight: 700; color: #1D355F; }
+  .t2 { font-size: 13px; color: #5a6170; }
+  .home { margin-left: auto; background: none; border: none; font: inherit; font-size: 14px; font-weight: 700; color: #1D355F; cursor: pointer; padding: 10px 4px; }
+  .band { background: #1D355F; color: #fff; padding: 12px 20px; font-size: 14px; line-height: 1.45; }
+  .pad { padding: 18px 20px; display: flex; flex-direction: column; gap: 16px; }
+  .h2 { font-size: 20px; font-weight: 700; color: #1D355F; }
+  .grp { font-size: 13px; font-weight: 700; color: #1D355F; letter-spacing: .04em; margin-bottom: 8px; }
+  .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .tile { border-radius: 10px; min-height: 64px; padding: 10px 12px; text-align: left; font: inherit; cursor: pointer; display: flex; flex-direction: column; justify-content: center; background: #fff; color: #1D355F; border: 1px solid #1D355F; }
+  .tile.pri { background: #1D355F; color: #fff; }
+  .tile b { font-size: 15px; } .tile span { font-size: 12px; opacity: .85; margin-top: 2px; }
+  .card { background: #fff; border: 1px solid #dde3ec; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+  .stats { flex-direction: row; gap: 4px; padding: 14px 8px; }
+  .stat { flex: 1; text-align: center; } .stat b { display: block; font-size: 22px; color: #1D355F; } .stat span { font-size: 12px; color: #5a6170; }
+  .lbl { display: block; font-size: 15px; font-weight: 700; margin: 0 0 4px; }
+  .opt { font-weight: 400; color: #5a6170; }
+  .help { font-size: 13px; color: #5a6170; margin: 0; line-height: 1.4; }
+  .inp { width: 100%; border: 1px solid #b8c1d1; border-radius: 8px; padding: 12px; font: inherit; font-size: 16px; color: #1a1f2b; background: #fff; min-height: 48px; }
+  textarea.inp { resize: vertical; }
+  .inp:focus { outline: 2px solid #1D355F; outline-offset: 1px; }
+  .cnt { font-size: 12px; color: #5a6170; text-align: right; margin-top: 4px; }
+  .btn { display: flex; align-items: center; justify-content: center; min-height: 52px; border-radius: 10px; background: #1D355F; color: #fff; font: inherit; font-size: 16px; font-weight: 700; border: 1px solid #1D355F; cursor: pointer; width: 100%; }
+  .btn.ghost { background: #fff; color: #1D355F; }
+  .btn:disabled { opacity: .6; }
+  .seg { display: flex; gap: 8px; } .seg button, .chip { font: inherit; cursor: pointer; background: #fff; color: #1a1f2b; border: 1px solid #b8c1d1; }
+  .seg button { flex: 1; min-height: 44px; border-radius: 8px; font-size: 14px; font-weight: 700; }
+  .seg button.on, .chip.on { background: #1D355F; color: #fff; border-color: #1D355F; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; } .chip { border-radius: 18px; padding: 8px 12px; font-size: 14px; min-height: 38px; }
+  .row { display: flex; gap: 10px; } .row > div { flex: 1; min-width: 0; } .row > .amt { flex: 0 0 120px; }
+  .ctr { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .ctr .k { font-size: 15px; font-weight: 700; } .ctr .s { font-size: 13px; color: #5a6170; }
+  .stp { display: flex; align-items: center; gap: 6px; }
+  .stp button { width: 44px; height: 44px; border-radius: 8px; border: 1px solid #b8c1d1; background: #fff; font-size: 22px; color: #1D355F; cursor: pointer; }
+  .stp span { width: 40px; text-align: center; font-size: 17px; font-weight: 700; }
+  .chk { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; line-height: 1.4; cursor: pointer; }
+  .chk input { width: 22px; height: 22px; margin: 0; accent-color: #1D355F; flex: 0 0 auto; }
+  .err { background: #fbeaea; color: #8a2a2a; border-radius: 8px; padding: 12px; font-size: 14px; }
+  .ok { background: #e8f3ea; color: #1f5a2a; border-radius: 8px; padding: 12px; font-size: 14px; }
+  .warn { background: #fbf3e6; color: #5a4a20; border-radius: 8px; padding: 12px; font-size: 13px; line-height: 1.5; }
+  .note { font-size: 13px; color: #5a6170; text-align: center; margin: 0; line-height: 1.5; }
+  .pill { display: inline-block; border-radius: 12px; padding: 2px 10px; font-size: 12px; font-weight: 700; background: #e8edf4; color: #1D355F; }
+  .pill.hot { background: #1D355F; color: #fff; }
+  .acts { display: flex; gap: 8px; } .acts button { flex: 1; min-height: 42px; border-radius: 8px; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; background: #fff; }
+  .edit { border: 1px solid #1D355F; color: #1D355F; } .del { border: 1px solid #b8c1d1; color: #8a2a2a; }
+  .confirm { background: #fbeaea; border-radius: 8px; padding: 10px; font-size: 13px; color: #8a2a2a; display: flex; flex-direction: column; gap: 8px; }
+  .confirm .acts button.yes { background: #8a2a2a; color: #fff; border: 1px solid #8a2a2a; }
+  .confirm .acts button.no { border: 1px solid #b8c1d1; color: #1a1f2b; }
+  .rtab { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .rtab td { padding: 9px 8px; border-bottom: 1px solid #e3e8f0; vertical-align: top; }
+  .rtab tr:last-child td { border-bottom: none; }
+  .rtab td.v { text-align: right; font-weight: 700; color: #1a1f2b; }
+  .rtab td.v small { display: block; font-weight: 400; color: #5a6170; font-size: 12px; margin-top: 2px; }
+  .mtab { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .mtab th { background: #1D355F; color: #fff; font-weight: 700; font-size: 11px; padding: 7px 4px; text-align: center; }
+  .mtab th:first-child, .mtab td:first-child { text-align: left; padding-left: 8px; }
+  .mtab td { padding: 7px 4px; text-align: center; border-bottom: 1px solid #e3e8f0; }
+  .mtab tr:nth-child(even) td { background: #f4f6fa; }
+  .mtab td.low { background: #f6e3e3 !important; }
+  .rsec { font-size: 15px; font-weight: 700; color: #1D355F; margin: 4px 0 -6px; }
+  .small { font-size: 12px; color: #5a6170; line-height: 1.45; margin: 0; }
+  .vcard { background: #fff; border: 1px solid #dde3ec; border-radius: 12px; padding: 12px 14px; text-align: left; font: inherit; cursor: pointer; width: 100%; display: flex; flex-direction: column; gap: 5px; color: #1a1f2b; }
+  .vcard .nm { font-size: 16px; font-weight: 700; color: #1D355F; }
+  .pills { display: flex; flex-wrap: wrap; gap: 6px; }
+  .pill.taken { background: #f6e3e3; color: #8a2a2a; }
+  .pill.due { background: #fbf3e6; color: #6b4e00; }
+  .sect { font-size: 13px; font-weight: 700; color: #1D355F; letter-spacing: .04em; margin: 2px 0 -4px; }
+  .quick { display: flex; gap: 8px; } .quick a, .quick button { flex: 1; display: flex; align-items: center; justify-content: center; min-height: 44px; border-radius: 8px; border: 1px solid #1D355F; color: #1D355F; background: #fff; font: inherit; font-size: 14px; font-weight: 700; text-decoration: none; cursor: pointer; }
+  .quick .pri { background: #1D355F; color: #fff; }
+  .log { font-size: 13px; color: #1a1f2b; white-space: pre-wrap; line-height: 1.5; }
+  .arow { background: #fff; border: 1px solid #dde3ec; border-radius: 10px; padding: 10px 12px; display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; font: inherit; cursor: pointer; color: #1a1f2b; }
+  .arow .who { flex: 1; min-width: 0; } .arow .who b { display: block; font-size: 15px; color: #1D355F; } .arow .who span { font-size: 12px; color: #5a6170; }
+  .st { border-radius: 12px; padding: 3px 10px; font-size: 12px; font-weight: 700; white-space: nowrap; }
+  .st.Attended { background: #1D355F; color: #fff; } .st.Canceled { background: #eef0f4; color: #5a6170; } .st.Substitute { background: #e8edf4; color: #1D355F; }
+  .st.Excused { background: #fff; color: #1D355F; border: 1px dashed #1D355F; } .st.Absent { background: #f6e3e3; color: #8a2a2a; }
+  .htab { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .htab th { font-size: 12px; color: #5a6170; font-weight: 700; text-align: center; padding: 6px 4px; }
+  .htab th:first-child { text-align: left; }
+  .htab td { padding: 4px; border-top: 1px solid #e3e8f0; }
+  .htab td:first-child { padding-left: 8px; }
+  .htab button { width: 100%; min-height: 40px; border: 1px solid #dde3ec; border-radius: 8px; background: #f4f6fa; font: inherit; font-size: 15px; font-weight: 700; color: #1D355F; cursor: pointer; }
+  .hide { display: none !important; }
+</style>
+<script>
+/* ENP web shell 0.1: talks to the Apps Script web app with no Google sign-in. */
+(function () {
+  var API = "https://script.google.com/macros/s/AKfycbxSaLcMWr89ABouorlLNySemLoDn_oGKDb9BtSyI3YEpzB09rV0oxIldf_hwHsaTejE/exec";
+  function rpc(fn, args) {
+    return fetch(API, { method: 'POST', body: JSON.stringify({ fn: fn, args: args }), credentials: 'omit', redirect: 'follow',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' } })
+      .then(function (r) { if (!r.ok) throw new Error('The ENP server didn’t answer (' + r.status + '). Please try again.'); return r.json(); },
+            function () { throw new Error('Couldn’t reach the ENP server. Check your connection and try again.'); })
+      .then(function (j) { if (!j.ok) throw new Error(j.error || 'Something went wrong. Please try again.'); return j.data; });
+  }
+  function runner() {
+    var ok = null, fail = null, p;
+    p = new Proxy({}, { get: function (t, name) {
+      if (name === 'withSuccessHandler') return function (h) { ok = h; return p; };
+      if (name === 'withFailureHandler') return function (h) { fail = h; return p; };
+      if (name === 'withUserObject') return function () { return p; };
+      return function () {
+        var a = Array.prototype.slice.call(arguments);
+        rpc(String(name), a).then(function (d) { if (ok) ok(d); }, function (e) { if (fail) fail(e); else console.error(e); });
+      };
+    } });
+    return p;
+  }
+  window.google = { script: { run: new Proxy({}, { get: function (t, name) { return runner()[name]; } }) } };
+  window.__ENP = { rpc: rpc };
+})();
+</script>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <img src="data:image/png;base64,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" alt="Elite Networking Professionals">
+    <div><div class="t1" id="title">ENP Check-In</div><div class="t2" id="who"></div></div>
+    <button class="home hide" id="homeBtn" type="button">Home</button>
+  </div>
+  <div id="view"></div>
+</div>
+
+<script type="text/plain" id="enpApp">
+const S = window.__ENP_S;
+const RATING = { Hot: 'They expect the call', Warm: 'They know you’ll reach out', Info: 'Contact details only' };
+const $ = id => document.getElementById(id);
+let flash = null;
+
+function h(tag, attrs, ...kids) {
+  const e = document.createElement(tag);
+  Object.entries(attrs || {}).forEach(([k, v]) => {
+    if (v == null || v === false) return;
+    if (k === 'class') e.className = v;
+    else if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+    else e.setAttribute(k, v === true ? '' : v);
+  });
+  kids.flat().forEach(k => { if (k != null && k !== false) e.appendChild(typeof k === 'string' || typeof k === 'number' ? document.createTextNode(String(k)) : k); });
+  return e;
+}
+function render(title, ...nodes) {
+  $('title').textContent = title;
+  $('homeBtn').classList.toggle('hide', title === 'ENP Check-In');
+  const v = $('view'); v.textContent = '';
+  nodes.forEach(n => v.appendChild(n));
+  window.scrollTo(0, 0);
+}
+function money(n) { return '$' + Number(n || 0).toLocaleString('en-US'); }
+function today() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+function memberSelect(id, value, extra) {
+  const s = h('select', { class: 'inp', id: id }, h('option', { value: '' }, 'Select a member'));
+  S.members.forEach(m => s.appendChild(h('option', { value: m.name, selected: m.name === value }, m.name + ', ' + m.profession)));
+  (extra || []).forEach(x => s.appendChild(h('option', { value: x, selected: x === value }, x)));
+  return s;
+}
+function field(label, input, help) { return h('div', null, h('label', { class: 'lbl', for: input.id }, label), input, help ? h('p', { class: 'help', style: 'margin-top:6px' }, help) : null); }
+function counted(id, max, value, placeholder, rows) {
+  const t = h('textarea', { class: 'inp', id: id, rows: rows || 2, maxlength: max, placeholder: placeholder });
+  t.value = value || '';
+  const c = h('div', { class: 'cnt' }, t.value.length + ' / ' + max);
+  t.addEventListener('input', () => c.textContent = t.value.length + ' / ' + max);
+  return [t, c];
+}
+function errBox() { return h('div', { class: 'err hide', role: 'alert' }); }
+function showErr(box, msg) { box.textContent = msg; box.classList.toggle('hide', !msg); }
+function call(fn, args, btn, box, done) {
+  const label = btn.textContent;
+  btn.disabled = true; btn.textContent = 'Saving…'; showErr(box, '');
+  google.script.run
+    .withSuccessHandler(r => { btn.disabled = false; btn.textContent = label; if (r && r.state) Object.assign(S, r.state); done(r); })
+    .withFailureHandler(e => { btn.disabled = false; btn.textContent = label; showErr(box, (e && e.message) || 'Something went wrong. Please try again.'); })[fn](...args);
+}
+function mailNote(m) {
+  if (!m) return '';
+  if (m.sent) return '';
+  return m.reason === 'no-email'
+    ? m.to + ' has no email address on file, so no notice was sent. The entry is saved and counted.'
+    : 'The email to ' + m.to + ' couldn’t be sent. The entry is saved and counted.';
+}
+
+/* ---------------- home */
+function home() {
+  const closed = S.closed.reduce((t, c) => t + c.amount, 0);
+  const tile = (b, s, fn, pri) => h('button', { type: 'button', class: 'tile' + (pri ? ' pri' : ''), onclick: fn }, h('b', null, b), h('span', null, s));
+  const group = (t, a, b) => h('div', null, h('div', { class: 'grp' }, t), h('div', { class: 'grid' }, a, b));
+  const n = (k, w) => k === 1 ? '1 entry' : k + ' entries';
+  render('ENP Check-In',
+    h('div', { class: 'band' }, 'This week counts toward ', h('strong', null, S.meetingLabel), h('br'), 'Week closes ' + S.closesLabel),
+    h('div', { class: 'pad' },
+      flash ? h('div', { class: flash.cls }, flash.msg) : null,
+      h('div', { class: 'card stats' },
+        h('div', { class: 'stat' }, h('b', null, S.intros.length), h('span', null, 'Referrals')),
+        h('div', { class: 'stat' }, h('b', null, S.connects.length), h('span', null, 'Connect Meetings')),
+        h('div', { class: 'stat' }, h('b', null, money(closed)), h('span', null, 'Closed business'))),
+      group('REFERRALS', tile('New', 'Send one now', () => introForm(), true), tile('Edit or delete', n(S.intros.length), () => list('intros'))),
+      group('CONNECT MEETINGS', tile('New', 'Log a meeting', () => connectForm(), true), tile('Edit or delete', n(S.connects.length), () => list('connects'))),
+      group('CLOSED BUSINESS', tile('New', 'Log a thank-you', () => closedForm(), true), tile('Edit or delete', n(S.closed.length), () => list('closed'))),
+      group('THIS WEEK', tile('Invite a guest', (S.guestList || []).length ? (S.guestList.length === 1 ? '1 guest registered' : S.guestList.length + ' guests registered') : 'Register who you invited', () => guestForm()), tile('Community hours', S.community + (S.community === 1 ? ' hour' : ' hours') + ' this week', countersForm)),
+      h('div', null, h('div', { class: 'grp' }, 'ENP MEMBERS'), h('div', { class: 'grid', style: 'grid-template-columns:1fr' }, tile('Member directory', 'Contact details and Connect Meetings', () => directory()))),
+      group('MY RECORD', tile('My history', 'Past month and year', () => myHistoryView()), tile('My attendance', 'Every meeting since you joined', () => myAttendance())),
+      S.tools && S.tools.length ? h('div', null, h('div', { class: 'grp' }, 'LEADERSHIP'), h('div', { class: 'grid', style: 'grid-template-columns:1fr' }, tile('Leadership', S.tools.map(t => t.label).join(', '), adminHome, true))) : null,
+      h('p', { class: 'note' }, 'Entries can be changed until the week closes. After that they’re locked into that week’s numbers.')));
+  flash = null;
+}
+function backHome(msg, cls) { flash = msg ? { msg: msg, cls: cls || 'ok' } : null; home(); }
+
+/* ---------------- leadership (tools depend on the member's role; see Settings > Access rows) */
+function adminHome() {
+  const item = (b, s, fn) => h('button', { type: 'button', class: 'tile', style: 'min-height:72px', onclick: fn }, h('b', null, b), h('span', null, s));
+  render('Leadership', h('div', { class: 'pad' },
+    h('div', { class: 'h2' }, 'Leadership'),
+    h('div', { class: 'grid', style: 'grid-template-columns:1fr' },
+      S.tools.map(t => item(t.label, t.desc, () => ({ numbers: report, visitors: visitors, attendance: () => attendance(), schedule: () => schedule(), roster: () => roster(), admin: () => adminPage(), membership: () => membership(), meeting: () => meetingMgr() })[t.id]()))),
+    h('p', { class: 'note' }, 'More leadership tools will be added here.'),
+    h('button', { class: 'btn ghost', type: 'button', onclick: () => backHome() }, 'Back to home')));
+}
+
+function report(meeting) {
+  render('Group Numbers', h('div', { class: 'pad' }, h('p', { class: 'note', style: 'padding:40px 0' }, 'Working out the numbers…')));
+  google.script.run
+    .withSuccessHandler(showReport)
+    .withFailureHandler(e => render('Group Numbers', h('div', { class: 'pad' }, h('div', { class: 'err' }, (e && e.message) || 'The report couldn’t be loaded.'),
+      h('button', { class: 'btn ghost', type: 'button', onclick: adminHome }, 'Back to Leadership'))))
+    .leadershipReport(S.code, meeting || '');
+}
+
+function showReport(R) {
+  const s = R.stats, A = R.attendance, C = R.connect;
+  const P = x => x == null ? 'n/a' : x + '%';
+  const pl = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
+  const tr = (k, v, sub) => h('tr', null, h('td', null, k), h('td', { class: 'v' }, String(v), sub ? h('small', null, sub) : null));
+  const tbl = (...rows) => h('div', { class: 'card', style: 'padding:4px 8px' }, h('table', { class: 'rtab' }, h('tbody', null, rows)));
+  const pick = h('select', { class: 'inp', id: 'rw' });
+  R.options.forEach(o => pick.appendChild(h('option', { value: o.date, selected: o.date === R.meeting }, o.label)));
+  pick.addEventListener('change', () => report(pick.value));
+
+  const att = A.meetingsHeld ? [
+    tbl(
+      A.last ? tr('Last meeting (' + A.last.label + ')', P(A.last.pct), A.last.present + ' attended, ' + A.last.substitute + ' sub, ' + A.last.excused + ' excused, ' + A.last.absent + ' absent') : null,
+      tr('Past 30 days', P(A.month.pct), pl(A.month.meetings, 'meeting') + ', ' + pl(A.month.absences, 'absence')),
+      tr('Past year', P(A.year.pct), pl(A.year.meetings, 'meeting') + ', ' + pl(A.year.absences, 'absence'))),
+    A.last && A.last.absentNames.length ? h('p', { class: 'help' }, h('strong', null, 'Absent last meeting: '), A.last.absentNames.join(', ')) : null,
+    h('p', { class: 'small' }, 'Substitutes and excused absences count as attended. A meeting counts once anyone signs in on the tablet.')]
+    : [h('div', { class: 'card' }, h('p', { class: 'help' }, 'No sign-ins recorded yet. Attendance starts with the first meeting signed in on the tablet.'))];
+
+  const span = C.days === 365 ? 'past year' : (C.days % 30 === 0 && C.days < 365 ? 'past ' + (C.days / 30) + ' months' : 'past ' + C.days + ' days');
+  const spanShort = C.days === 365 ? '1 yr' : (C.days % 30 === 0 && C.days < 365 ? (C.days / 30) + ' mo' : C.days + ' d');
+  const lastTxt = { Attended: 'Attended', Present: 'Attended', Substitute: 'Sub', Excused: 'Excused', Absent: 'Absent' };
+  const mrows = R.memberDetail.map(m => h('tr', null,
+    h('td', null, h('strong', null, m.name)),
+    h('td', { class: m.last === 'Absent' ? 'low' : '' }, lastTxt[m.last] || 'n/a'),
+    h('td', { class: m.month != null && m.month < 75 ? 'low' : '' }, P(m.month)),
+    h('td', { class: m.year != null && m.year < 75 ? 'low' : '' }, P(m.year)),
+    h('td', null, m.pairs + '/' + m.pairsPossible)));
+
+  render('Group Numbers', h('div', { class: 'pad' },
+    field('Week counting toward', pick),
+    h('p', { class: 'small', style: 'margin-top:-8px' }, (R.open ? 'This week is still open, so these numbers can still change. ' : '') + 'As of ' + R.asOf + '.'),
+    h('div', { class: 'rsec' }, 'This week'),
+    tbl(
+      tr('Members active this week', s.checkIns + ' of ' + s.members),
+      tr('Referrals', s.introductions, 'Hot ' + s.hot + ', Warm ' + s.warm + ', Info ' + s.info),
+      tr('Connect Meetings', s.connectMeetings),
+      tr('Closed business', money(s.closedBusiness)),
+      tr('Guests invited', s.guestsInvited),
+      tr('Community hours', s.communityHours)),
+    h('div', { class: 'rsec' }, 'Attendance'), ...att,
+    h('div', { class: 'rsec' }, 'Connect Meeting coverage'),
+    tbl(
+      tr('Connect Meetings held', C.meetings),
+      tr('Member pairs who have met', C.pairs + ' of ' + C.possible, P(C.pct)),
+      tr('Pairs who haven’t met yet', C.notYet)),
+    h('p', { class: 'small' }, span.charAt(0).toUpperCase() + span.slice(1) + ' (since ' + C.sinceLabel + '). ' + s.members + ' members make ' + C.possible + ' possible pairs; a pair counts once however often they meet.'),
+    h('div', { class: 'rsec' }, 'Nothing logged this week'),
+    h('div', { class: 'card' }, h('p', { class: 'help', style: 'color:#1a1f2b;font-size:14px' }, s.missing.length ? s.missing.join(', ') : 'Everyone checked in.')),
+    h('div', { class: 'rsec' }, 'Member detail'),
+    h('div', { class: 'card', style: 'padding:0;overflow:hidden' }, h('table', { class: 'mtab' },
+      h('thead', null, h('tr', null, h('th', null, 'Member'), h('th', null, 'Last mtg'), h('th', null, '30 days'), h('th', null, 'Year'), h('th', null, 'Pairs (' + spanShort + ')'))),
+      h('tbody', null, mrows))),
+    h('p', { class: 'small' }, 'Shaded: absent last meeting, or attendance under 75%. Pairs: how many other current members this member has had a Connect Meeting with in the ' + span + '.'),
+    h('button', { class: 'btn ghost', type: 'button', onclick: adminHome }, 'Back to Leadership')));
+}
+
+/* ---------------- attendance (Leadership tool) */
+function attendance(meeting, msg) {
+  render('Attendance', h('div', { class: 'pad' }, h('p', { class: 'note', style: 'padding:40px 0' }, 'Loading attendance…')));
+  google.script.run.withSuccessHandler(A => attendanceList(A, msg))
+    .withFailureHandler(e => render('Attendance', h('div', { class: 'pad' }, h('div', { class: 'err' }, (e && e.message) || 'Attendance couldn’t be loaded.'),
+      h('button', { class: 'btn ghost', type: 'button', onclick: adminHome }, 'Back to Leadership'))))
+    .attendanceData(S.code, meeting || '');
+}
+function attendanceList(A, msg) {
+  const pick = h('select', { class: 'inp', id: 'am' });
+  A.options.forEach(o => pick.appendChild(h('option', { value: o.date, selected: o.date === A.meeting }, o.label + (o.date === A.options[0].date && A.today ? ' (today)' : ''))));
+  pick.addEventListener('change', () => attendance(pick.value));
+  const c = A.counts;
+  const extra = [c.late ? c.late + ' late' : '', c.leftEarly ? c.leftEarly + ' left early' : ''].filter(String).join(', ');
+  const short = { Attended: 'Attended', Substitute: 'Sub', Excused: 'Excused', Absent: 'Absent', Canceled: 'Canceled' };
+  const rows = A.rows.map(r => h('button', { type: 'button', class: 'arow', onclick: () => A.canceled ? historyView(r.name, () => attendanceList(A)) : attendanceEdit(A, r) },
+    h('div', { class: 'who' }, h('b', null, r.name),
+      h('span', null, [r.status === 'Substitute' && r.sub ? 'Sub: ' + r.sub : '', r.time ? 'Signed in ' + r.time : '', r.late ? 'Late' : '', r.leftEarly ? 'Left early' : '', r.note].filter(String).join(' · ') || r.profession)),
+    h('span', { class: 'st ' + r.status }, short[r.status] || r.status)));
+  render('Attendance', h('div', { class: 'pad' },
+    msg ? h('div', { class: 'ok' }, msg) : null,
+    field('Meeting', pick),
+    A.canceled ? h('div', { class: 'warn' }, h('strong', null, 'Canceled. '), A.reason || '', h('br'), 'Nobody is marked absent, and this meeting doesn’t count toward anyone’s attendance.') :
+    h('div', { class: 'card stats' },
+      h('div', { class: 'stat' }, h('b', null, c.Attended), h('span', null, 'Attended')),
+      h('div', { class: 'stat' }, h('b', null, c.Substitute), h('span', null, 'Subs')),
+      h('div', { class: 'stat' }, h('b', null, c.Excused), h('span', null, 'Excused')),
+      h('div', { class: 'stat' }, h('b', null, c.Absent), h('span', null, A.future ? 'Not yet' : 'Absent'))),
+    !A.canceled && extra ? h('p', { class: 'small', style: 'margin-top:-8px;text-align:center' }, extra) : null,
+    h('p', { class: 'help' }, A.canceled ? 'Tap a member to see their attendance history.' : A.future ? 'This meeting hasn’t happened yet. You can mark excused absences ahead of time.' : 'Tap a member to change their attendance or see their history. Substitutes and excused absences count as attended.'),
+    h('div', { style: 'display:flex;flex-direction:column;gap:8px' }, rows),
+    A.canceled ? h('button', { class: 'btn ghost', type: 'button', onclick: () => restoreConfirm(A) }, 'Restore this meeting')
+      : h('button', { class: 'btn ghost', type: 'button', style: 'color:#8a2a2a;border-color:#b8c1d1', onclick: () => cancelForm(A) }, 'Cancel this meeting'),
+    h('button', { class: 'btn ghost', type: 'button', onclick: adminHome }, 'Back to Leadership')));
+}
+function attendanceEdit(A, r) {
+  let status = r.status;
+  const box = errBox();
+  const seg = h('div', { class: 'seg', style: 'flex-wrap:wrap' });
+  const sub = h('input', { class: 'inp', id: 'ae_s', maxlength: 60, placeholder: 'Substitute’s name' }); sub.value = r.sub;
+  const late = h('input', { type: 'checkbox', id: 'ae_l' }); late.checked = r.late;
+  const left = h('input', { type: 'checkbox', id: 'ae_e' }); left.checked = r.leftEarly;
+  const note = h('input', { class: 'inp', id: 'ae_n', maxlength: 200, placeholder: 'For example: out of town, VP approved' }); note.value = r.note;
+  const subWrap = h('div', null, field('Substitute', sub));
+  const flags = h('div', { style: 'display:flex;flex-direction:column;gap:10px' },
+    h('label', { class: 'chk' }, late, h('span', null, 'Arrived late')), h('label', { class: 'chk' }, left, h('span', null, 'Left early')));
+  const paint = () => {
+    seg.textContent = '';
+    ['Attended', 'Substitute', 'Excused', 'Absent'].forEach(st => seg.appendChild(h('button', { type: 'button', class: st === status ? 'on' : '', style: 'min-width:45%', onclick: () => { status = st; paint(); } }, st)));
+    subWrap.classList.toggle('hide', status !== 'Substitute');
+    flags.classList.toggle('hide', status !== 'Attended' && status !== 'Substitute');
+  };
+  paint();
+  const btn = h('button', { class: 'btn', type: 'button' }, 'Save');
+  btn.addEventListener('click', () => {
+    if (status === 'Substitute' && !sub.value.trim()) return showErr(box, 'Enter the substitute’s name.');
+    call('attendanceSave', [S.code, A.meeting, r.name, { status: status, sub: sub.value, late: late.checked, leftEarly: left.checked, note: note.value }],
+      btn, box, A2 => attendanceList(A2, r.name + ': saved.'));
+  });
+  render(r.name, h('div', { class: 'pad' },
+    h('p', { class: 'help' }, A.meetingLabel + (r.time ? '. Signed in on the tablet at ' + r.time + '.' : '.')),
+    h('div', { class: 'card' },
+      h('div', null, h('div', { class: 'lbl' }, 'Status'), seg),
+      subWrap, flags,
+      field('Note', note),
+      h('p', { class: 'help', style: 'margin-top:-6px' }, status === 'Excused' ? 'Excused counts as attended. Note who approved it.' : 'Optional.')),
+    r.changed ? h('p', { class: 'small' }, 'Last changed by ' + r.changed) : null,
+    box, btn,
+    h('button', { class: 'btn ghost', type: 'button', onclick: () => historyView(r.name, () => attendanceEdit(A, r)) }, 'See ' + r.name.split(' ')[0] + '’s attendance history'),
+    h('button', { class: 'btn ghost', type: 'button', onclick: () => attendanceList(A) }, 'Cancel')));
+}
+
+function cancelForm(A) {
+  const box = errBox();
+  const reason = h('input', { class: 'inp', id: 'cx_r', maxlength: 150, placeholder: 'For example: snow, building closed' });
+  const shift = h('input', { type: 'checkbox', id: 'cx_s' }); shift.checked = true;
+  const btn = h('button', { class: 'btn', type: 'button', style: 'background:#8a2a2a;border-color:#8a2a2a' }, 'Cancel the meeting');
+  btn.addEventListener('click', () => {
+    if (!reason.value.trim()) return showErr(box, 'Enter the reason.');
+    call('cancelMeeting', [S.code, A.meeting, reason.value, shift.checked], btn, box, A2 => attendanceList(A2, 'Meeting canceled.'));
+  });
+  render('Cancel Meeting', h('div', { class: 'pad' },
+    h('div', { class: 'h2' }, A.meetingLabel),
+    h('div', { class: 'card' },
+      field('Why was it canceled?', reason),
+      h('label', { class: 'chk' }, shift, h('span', null, h('strong', null, 'Move the schedule back a week'), h('br'),
+        h('span', { class: 'opt' }, 'This meeting’s speaker moves to the next meeting, and each later speaker moves down one week. Rotation and topics stay where they are.')))),
+    h('p', { class: 'help' }, 'Everyone’s attendance for this meeting is set to Canceled: nobody is absent, and the meeting doesn’t count toward anyone’s percentage. You can restore it later.'),
+    box, btn,
+    h('button', { class: 'btn ghost', type: 'button', onclick: () => attendanceList(A) }, 'Back')));
+}
+function restoreConfirm(A) {
+  const box = errBox();
+  const btn = h('button', { class: 'btn', type: 'button' }, 'Restore the meeting');
+  btn.addEventListener('click', () => call('restoreMeeting', [S.code, A.meeting], btn, box, A2 => attendanceList(A2, 'Meeting restored.')));
+  render('Restore Meeting', h('div', { class: 'pad' },
+    h('div', { class: 'h2' }, A.meetingLabel),
+    h('p', { class: 'help' }, 'Everyone gets back the attendance they had before the meeting was canceled. If the schedule was moved back a week, that isn’t undone: fix the Schedule tab by hand if needed.'),
+    box, btn, h('button', { class: 'btn ghost', type: 'button', onclick: () => attendanceList(A) }, 'Back')));
+}
+
+/* ---------------- attendance history (Leadership) and My attendance (everyone) */
+function historyView(name, back) {
+  render('Attendance History', h('div', { class: 'pad' }, h('p', { class: 'note', style: 'padding:40px 0' }, 'Loading…')));
+  google.script.run.withSuccessHandler(Hs => showHistory(Hs, back, false))
+    .withFailureHandler(e => render('Attendance History', h('div', { class: 'pad' }, h('div', { class: 'err' }, (e && e.message) || 'History couldn’t be loaded.'), h('button', { class: 'btn ghost', type: 'button', onclick: back }, 'Back'))))
+    .attendanceHistoryFor(S.code, name);
+}
+function myAttendance() {
+  render('My Attendance', h('div', { class: 'pad' }, h('p', { class: 'note', style: 'padding:40px 0' }, 'Loading…')));
+  google.script.run.withSuccessHandler(Hs => showHistory(Hs, () => backHome(), true))
+    .withFailureHandler(e => render('My Attendance', h('div', { class: 'pad' }, h('div', { class: 'err' }, (e && e.message) || 'Your attendance couldn’t be loaded.'), h('button', { class: 'btn ghost', type: 'button', onclick: () => backHome() }, 'Back to home'))))
+    .myAttendance(S.code);
+}
+function showHistory(Hs, back, mine) {
+  const t = Hs.totals, P = x => x == null ? 'n/a' : x + '%';
+  const short = { Attended: 'Attended', Substitute: 'Sub', Excused: 'Excused', Absent: 'Absent' };
+  const rows = Hs.rows.map(r => h('div', { class: 'arow', style: 'cursor:default' },
+    h('div', { class: 'who' }, h('b', null, r.label),
+      h('span', null, [r.sub ? 'Sub: ' + r.sub : '', r.late ? 'Late' : '', r.leftEarly ? 'Left early' : '', r.note].filter(String).join(' · '))),
+    h('span', { class: 'st ' + r.status }, short[r.status] || r.status)));
+  render(mine ? 'My Attendance' : Hs.name, h('div', { class: 'pad' },
+    h('div', { class: 'card stats' },
+      h('div', { class: 'stat' }, h('b', null, P(Hs.pct30)), h('span', null, 'Past 30 days')),
+      h('div', { class: 'stat' }, h('b', null, P(Hs.pctYear)), h('span', null, 'Past year')),
+      h('div', { class: 'stat' }, h('b', null, Hs.meetings), h('span', null, 'Meetings'))),
+    h('p', { class: 'small', style: 'text-align:center;margin-top:-8px' },
+      t.Attended + ' attended, ' + t.Substitute + ' sub, ' + t.Excused + ' excused, ' + t.Absent + ' absent' +
+      (t.late ? ', ' + t.late + ' late' : '') + (t.leftEarly ? ', ' + t.leftEarly + ' left early' : '')),
+    h('p', { class: 'help' }, 'Substitutes and excused absences count as attended. Canceled meetings don’t count.' + (mine ? ' If something looks wrong, let the Vice President know.' : '')),
+    rows.length ? h('div', { style: 'display:flex;flex-direction:column;gap:8px' }, rows) : h('div', { class: 'card' }, h('p', { class: 'help' }, 'No meetings recorded yet.')),
+    h('button', { class: 'btn ghost', type: 'button', onclick: back }, mine ? 'Back to home' : 'Back')));
+}
+
+/* ---------------- Member directory (every member) */
+let DIR = null, dirSearch = '', dirNotMet = false;
+function directory() { load('Member Directory', 'memberDirectory', [S.code], d => { DIR = d; directoryList(); }, () => backHome()); }
+function shortDate(ymd) { const p = ymd.split('-').map(Number); return new Date(p[0], p[1] - 1, p[2]).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }); }
+function directoryList() {
+  const search = h('input', { class: 'inp', id: 'ds', placeholder: 'Search name, business or category', value: dirSearch, autocomplete: 'off' });
+  const nm = h('input', { type: 'checkbox', id: 'dn' }); nm.checked = dirNotMet;
+  const box = h('div', { style: 'display:flex;flex-direction:column;gap:10px' });
+  const count = h('p', { class: 'small' });
+  const span = DIR.days === 365 ? 'past year' : DIR.days % 30 === 0 && DIR.days < 365 ? 'past ' + DIR.days / 30 + ' months' : 'past ' + DIR.days + ' days';
+  const paint = () => {
+    dirSearch = search.value; dirNotMet = nm.checked;
+    const q = dirSearch.trim().toLowerCase();
+    const rows = DIR.members.filter(m => (!q || [m.name, m.business, m.profession, m.title].join(' ').toLowerCase().includes(q)) && (!dirNotMet || (!m.met && !m.me)));
+    count.textContent = rows.length + ' of ' + DIR.members.length + ' members';
+    box.textContent = '';
+    rows.forEach(m => box.appendChild(h('button', { type: 'button', class: 'vcard', onclick: () => directoryCard(m) },
+      h('div', { class: 'nm' }, m.name + (m.me ? ' (you)' : '')),
+      h('div', { class: 't2' }, [m.business, m.profession].filter(String).join(' · ')),
+      h('div', { class: 'pills' }, m.role ? h('span', { class: 'pill' }, m.role) : null,
+        !m.me ? h('span', { class: 'pill' + (m.met ? '' : ' due') }, m.met ? 'Connect Meeting done' : 'No Connect Meeting yet') : null))));
+    if (!rows.length) box.appendChild(h('div', { class: 'card' }, h('p', { class: 'help' }, 'No members match.')));
+  };
+  search.addEventListener('input', paint); nm.addEventListener('change', paint);
+  render('Member Directory', h('div', { class: 'pad' }, search,
+    h('label', { class: 'chk' }, nm, h('span', null, 'Only members I haven’t had a Connect Meeting with (' + span + ')')),
+    count, box, h('button', { class: 'btn ghost', type: 'button', onclick: () => backHome() }, 'Back to home')));
+  paint();
+}
+function directoryCard(m) {
+  const tel = x => String(x || '').replace(/[^\d+]/g, '');
+  const first = m.name.split(' ')[0];
+  const row = (k, v) => v ? h('div', null, h('div', { class: 'lbl', style: 'margin-bottom:2px' }, k), h('div', { style: 'font-size:15px' }, v)) : null;
+  const span = DIR.days === 365 ? 'past year' : DIR.days % 30 === 0 && DIR.days < 365 ? 'past ' + DIR.days / 30 + ' months' : 'past ' + DIR.days + ' days';
+  render(m.name, h('div', { class: 'pad' },
+    h('div', { class: 'quick' },
+      m.phone ? h('a', { href: 'tel:' + tel(m.phone) }, 'Call') : null,
+      m.phone ? h('a', { href: 'sms:' + tel(m.phone) }, 'Text') : null,
+      m.email ? h('a', { href: 'mailto:' + m.email }, 'Email') : null),
+    h('div', { class: 'card' },
+      h('div', null, h('div', { style: 'font-size:20px;font-weight:700;color:#1D355F' }, m.name), h('div', { class: 't2' }, [m.title, m.business].filter(String).join(', '))),
+      row('Category', m.profession), row('Phone', m.phone), row('Email', m.email), row('Address', m.address),
+      row('Officer role', m.role), row('Member since', m.joined ? niceDate(m.joined) : '')),
+    !m.me ? h('div', { class: 'card' }, h('p', { class: 'help' }, m.met ? 'You’ve had a Connect Meeting with ' + first + ' in the ' + span + '.' : 'You haven’t had a Connect Meeting with ' + first + ' in the ' + span + '.'),
+      h('button', { class: 'btn ghost', type: 'button', onclick: () => connectForm(null, m.name) }, 'Log a Connect Meeting with ' + first),
+      h('button', { class: 'btn ghost', type: 'button', onclick: () => introForm(null, m.name) }, 'Send ' + first + ' a referral')) : null,
+    h('button', { class: 'btn ghost', type: 'button', onclick: directoryList }, 'Back to the directory')));
+}
+
+/* ---------------- shared loader */
+function load(title, fn, args, then, back) {
+  render(title, h('div', { class: 'pad' }, h('p', { class: 'note', style: 'padding:40px 0' }, 'Loading…')));
+  google.script.run.withSuccessHandler(then)
+    .withFailureHandler(e => render(title, h('div', { class: 'pad' }, h('div', { class: 'err' }, (e && e.message) || 'That couldn’t be loaded.'),
+      h('button', { class: 'btn ghost', type: 'button', onclick: back || adminHome }, 'Back'))))[fn](...args);
+}
+
+/* ---------------- My history (every member) */
+let MH = null;
+function myHistoryView() { load('My History', 'myHistory', [S.code], d => { MH = d; showMyHistory(); }, () => backHome()); }
+function showMyHistory() {
+  const since = n => { const p = MH.today.split('-').map(Number), d = new Date(p[0], p[1] - 1, p[2] - n); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+  const m30 = since(30);
+  const win = (list, days) => days === 30 ? list.filter(x => x.date > m30) : list;
+  const sum = (list, k) => list.reduce((t, x) => t + (x[k] || 0), 0);
+  const STATS = [
+    ['introsGiven', 'Referrals I gave', l => l.length],
+    ['introsReceived', 'Referrals I received', l => l.length],
+    ['connects', 'Connect Meetings', l => l.length],
+    ['closedMine', 'Closed business I logged', l => money(sum(l, 'amount'))],
+    ['closedThanks', 'Closed business thanks to me', l => money(sum(l, 'amount'))],
+    ['guests', 'Guests I invited', l => sum(l, 'n')],
+    ['hours', 'Community hours', l => sum(l, 'n')]
+  ];
+  const A = MH.attendance, P = x => x == null ? 'n/a' : x + '%';
+  const cell = (key, title, f, days) => h('td', null, h('button', { type: 'button', onclick: () => historyList(key, title, days) }, String(f(win(MH[key], days)))));
+  render('My History', h('div', { class: 'pad' },
+    h('p', { class: 'help' }, 'Tap any number to see the entries behind it.'),
+    h('div', { class: 'card', style: 'padding:8px 4px' }, h('table', { class: 'htab' },
+      h('thead', null, h('tr', null, h('th', null, ''), h('th', null, 'Past 30 days'), h('th', null, 'Past year'))),
+      h('tbody', null,
+        STATS.map(([k, t, f]) => h('tr', null, h('td', null, t), cell(k, t, f, 30), cell(k, t, f, 365))),
+        h('tr', null, h('td', null, 'Attendance'),
+          h('td', null, h('button', { type: 'button', onclick: () => showHistory(A, showMyHistory, true) }, P(A.pct30))),
+          h('td', null, h('button', { type: 'button', onclick: () => showHistory(A, showMyHistory, true) }, P(A.pctYear))))))),
+    h('button', { class: 'btn ghost', type: 'button', onclick: () => backHome() }, 'Back to home')));
+}
+function historyList(key, title, days) {
+  const m30 = (() => { const p = MH.today.split('-').map(Number), d = new Date(p[0], p[1] - 1, p[2] - 30); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); })();
+  const list = days === 30 ? MH[key].filter(x => x.date > m30) : MH[key];
+  const line = x => ({
+    introsGiven: ['To ' + x.who + ': ' + x.contact, x.rating],
+    introsReceived: ['From ' + x.who + ': ' + x.contact, x.rating],
+    connects: ['With ' + x.who, ''],
+    closedMine: [money(x.amount) + ' thanks to ' + x.who, x.note],
+    closedThanks: [money(x.amount) + ' from ' + x.who, x.note],
+    guests: [x.who ? x.who + (x.business ? ', ' + x.business : '') : x.n + (x.n === 1 ? ' guest' : ' guests'), 'Week of ' + x.week],
+    hours: [x.n + (x.n === 1 ? ' hour' : ' hours'), 'Week of ' + x.week]
+  })[key];
+  const intro = key === 'introsGiven' || key === 'introsReceived';
+  const items = list.map(x => { const [a, b] = line(x);
+    return h('button', { type: 'button', class: 'arow', style: intro ? '' : 'cursor:default', onclick: intro ? () => introDetail(x, key, title, days) : null },
+      h('div', { class: 'who' }, h('b', null, a), h('span', null, x.label + (b && !intro ? ' · ' + b : ''))), intro ? h('span', { class: 'pill' + (b === 'Hot' ? ' hot' : '') }, b) : null); });
+  render(title, h('div', { class: 'pad' },
+    h('div', { class: 'h2' }, title), h('p', { class: 'help', style: 'margin-top:-8px' }, (days === 30 ? 'Past 30 days' : 'Past year') + ': ' + list.length + (list.length === 1 ? ' entry' : ' entries')),
+    items.length ? h('div', { style: 'display:flex;flex-direction:column;gap:8px' }, items) : h('div', { class: 'card' }, h('p', { class: 'help' }, 'Nothing in this period.')),
+    h('button', { class: 'btn ghost', type: 'button', onclick: showMyHistory }, 'Back to My history')));
+}
+function introDetail(x, key, title, days) {
+  render('Referral', h('div', { class: 'pad' },
+    h('div', { class: 'card', style: 'gap:6px;font-size:14px;line-height:1.5' },
+      h('div', { class: 'grp', style: 'margin:0' }, (key === 'introsGiven' ? 'REFERRAL FOR ' : 'REFERRAL FROM ') + x.who.toUpperCase()),
+      h('div', null, h('strong', null, x.contact)),
+      x.phone ? h('div', null, h('a', { href: 'tel:' + String(x.phone).replace(/[^\d+]/g, '') }, x.phone)) : null,
+      x.email ? h('div', null, h('a', { href: 'mailto:' + x.email }, x.email)) : null,
+      x.description ? h('div', { class: 't2' }, x.description) : null,
+      h('div', null, h('span', { class: 'pill' + (x.rating === 'Hot' ? ' hot' : '') }, x.rating)),
+      h('div', { class: 't2' }, x.when || x.label)),
+    h('button', { class: 'btn ghost', type: 'button', onclick: () => historyList(key, title, days) }, 'Back')));
+}
+
+/* ---------------- Settings (Admin) */
+function adminPage(msg) { load('Settings', 'adminSettings', [S.code], d => showAdmin(d, msg)); }
+function showAdmin(D, msg) {
+  const box = errBox();
+  const rows = D.settings.map(st => {
+    const id = 'set_' + st.label.replace(/\W/g, '');
+    const inp = st.kind === 'long' ? h('textarea', { class: 'inp', id: id, rows: 5 }) : h('input', { class: 'inp', id: id, inputmode: st.kind === 'number' ? 'numeric' : null });
+    inp.value = st.value;
+    const save = h('button', { class: 'btn ghost', type: 'button', style: 'min-height:42px' }, 'Save');
+    save.addEventListener('click', () => call('adminSaveSetting', [S.code, st.label, inp.value], save, box, d => showAdmin(d, st.label + ' saved.')));
+    return h('div', { class: 'card', style: 'gap:8px' }, h('label', { class: 'lbl', for: id }, st.label), inp,
+      h('p', { class: 'help' }, st.notes + (st.kind === 'access' ? ' Roles: ' + D.roles.join(', ') + '.' : '')), save);
+  });
+  const act = (label, action, confirmText) => {
+    const b = h('button', { class: 'btn ghost', type: 'button' }, label);
+    b.addEventListener('click', () => { if (confirmText && !confirm(confirmText)) return; call('adminAction', [S.code, action], b, box, r => adminPage(r.message)); });
+    return b;
+  };
+  render('Settings', h('div', { class: 'pad' },
+    msg ? h('div', { class: 'ok' }, msg) : null, box,
+    h('div', { class: 'sect' }, 'SIGN-IN TABLET'),
+    h('div', { class: 'card' }, h('a', { class: 'btn', href: D.tablet, target: '_blank', style: 'text-decoration:none' }, 'Open the sign-in tablet page'),
+      act('Make a new tablet link', 'resetTablet', 'Make a new tablet link? The old one stops working.')),
+    h('div', { class: 'sect' }, 'MEMBER LINKS'),
+    h('div', { class: 'card' }, act('Email every member their link', 'sendAll', 'Email every active member their personal check-in link?'), act('Rebuild personal links', 'rebuildLinks')),
+    h('div', { class: 'sect' }, 'SETTINGS'), rows,
+    h('button', { class: 'btn ghost', type: 'button', onclick: adminHome }, 'Back to Leadership')));
+}
+
+/* ---------------- Roster manager (VP) */
+let RD = null;
+function roster(msg) { load('Roster', 'rosterData', [S.code], d => { RD = d; rosterList(msg); }); }
+function rosterList(msg) {
+  render('Roster', h('div', { class: 'pad' },
+    msg ? h('div', { class: 'ok' }, msg) : null,
+    h('p', { class: 'help' }, 'Tap a member to change their details, officer role or check-in link. New members come in through Visitors > Add to Roster.'),
+    h('div', { style: 'display:flex;flex-direction:column;gap:8px' }, RD.members.map(m => h('button', { type: 'button', class: 'arow', onclick: () => rosterEdit(m) },
+      h('div', { class: 'who' }, h('b', null, m.Name), h('span', null, [m.Profession, m.Email || 'no email'].join(' · '))),
+      m.Role ? h('span', { class: 'pill' }, m.Role) : null))),
+    h('button', { class: 'btn ghost', type: 'button', onclick: adminHome }, 'Back to Leadership')));
+}
+function rosterEdit(m, msg) {
+  const box = errBox(), F = {};
+  const inp = (k, label, o) => { const e = h('input', Object.assign({ class: 'inp', id: 'r_' + k, autocomplete: 'off' }, o || {})); e.value = m[k] || ''; F[k] = e; return field(label, e); };
+  const have = new Set(String(m.Role || '').split(',').map(x => x.trim()).filter(String));
+  const roleBoxes = RD.roles.map(r => { const c = h('input', { type: 'checkbox', value: r }); c.checked = have.has(r); return { r, c }; });
+  const save = h('button', { class: 'btn', type: 'button' }, 'Save changes');
+  save.addEventListener('click', () => {
+    const f = {}; Object.keys(F).forEach(k => f[k] = F[k].value);
+    f.Role = roleBoxes.filter(x => x.c.checked).map(x => x.r).concat(Array.from(have).filter(r => !RD.roles.includes(r))).join(', ');
+    call('rosterSave', [S.code, m.id, f], save, box, d => { RD = d; rosterEdit(d.members.find(x => x.id === m.id) || m, 'Saved.'); });
+  });
+  const send = h('button', { class: 'btn ghost', type: 'button' }, 'Email their check-in link');
+  send.addEventListener('click', () => call('rosterSendLink', [S.code, m.id], send, box, r => { RD = r.data; rosterEdit(r.data.members.find(x => x.id === m.id), r.message); }));
+  const reset = h('button', { class: 'btn ghost', type: 'button', style: 'color:#8a2a2a' }, 'Make a new link (old one stops working)');
+  reset.addEventListener('click', () => {
+    if (!confirm('Make a new check-in link for ' + m.Name + '? Their old link stops working. The new one will be emailed to them.')) return;
+    call('rosterResetLink', [S.code, m.id, true], reset, box, r => { RD = r.data; rosterEdit(r.data.members.find(x => x.Name === m.Name) || m, r.message); });
+  });
+  render(m.Name, h('div', { class: 'pad' },
+    msg ? h('div', { class: 'ok' }, msg) : null,
+    h('div', { class: 'card' }, inp('Name', 'Name'), inp('Profession', 'Profession (category), as it appears on the agenda'), inp('Phone', 'Phone', { inputmode: 'tel' }),
+      inp('Email', 'Email', { inputmode: 'email', autocapitalize: 'off' }), inp('Business', 'Business'), inp('Title', 'Title'), inp('Address', 'Address'),
+      inp('Joined', 'Member since', { type: 'date' })),
+    h('div', { class: 'sect' }, 'OFFICER ROLES'),
+    h('div', { class: 'card', style: 'gap:10px' }, roleBoxes.map(x => h('label', { class: 'chk' }, x.c, h('span', null, x.r)))),
+    box, save,
+    h('div', { class: 'sect' }, 'CHECK-IN LINK'),
+    h('div', { class: 'card' }, m.linkSent ? h('p', { class: 'help' }, 'Last emailed: ' + m.linkSent) : null, send, reset),
+    h('button', { class: 'btn ghost', type: 'button', onclick: () => rosterList() }, 'Back to the roster')));
+}
+
+/* ---------------- Schedule manager (President) */
+let SD = null;
+function schedule(msg) { load('Schedule', 'scheduleData', [S.code], d => { SD = d; scheduleList(msg); }); }
+function scheduleList(msg) {
+  const box = errBox();
+  const add = h('button', { class: 'btn ghost', type: 'button' }, 'Add 4 more weeks');
+  add.addEventListener('click', () => call('scheduleAddWeeks', [S.code, 4], add, box, d => { SD = d; scheduleList('4 weeks added.'); }));
+  const fill = h('button', { class: 'btn ghost', type: 'button' }, 'Fill empty speaker slots from the Roster');
+  fill.addEventListener('click', () => call('scheduleAutofill', [S.code], fill, box, d => { SD = d; scheduleList('Empty speaker slots filled from the Roster rotation.'); }));
+  const card = r => h('button', { type: 'button', class: 'vcard', style: r.past ? 'opacity:.6' : '', onclick: () => scheduleEdit(r) },
+    h('div', { class: 'nm' }, r.label),
+    h('div', { class: 'pills' }, h('span', { class: 'pill' + (/skip|canceled/i.test(r.Week) ? ' taken' : '') }, SD.types[r.Week] || 'Type not set')),
+    h('div', { class: 't2' }, 'Speaker: ' + (r.Speaker || 'open')),
+    r.Week === '3' ? h('div', { class: 't2' }, 'Hot Seat: ' + (r.Rotation || 'open')) : r.Rotation ? h('div', { class: 't2' }, 'Rotation: ' + r.Rotation) : null,
+    r.FocusTopic ? h('div', { class: 't2' }, 'Topic: ' + r.FocusTopic) : null);
+  render('Schedule', h('div', { class: 'pad' },
+    msg ? h('div', { class: 'ok' }, msg) : null, box,
+    h('p', { class: 'help' }, 'The last four weeks and everything ahead. Tap a meeting to change it.'),
+    h('div', { style: 'display:flex;flex-direction:column;gap:10px' }, SD.rows.map(card)),
+    add, fill,
+    h('button', { class: 'btn ghost', type: 'button', onclick: adminHome }, 'Back to Leadership')));
+}
+function scheduleEdit(r, msg) {
+  const box = errBox(), F = {};
+  const names = SD.members.map(m => m.name);
+  const dl = h('datalist', { id: 'schmem' }, names.map(n => h('option', { value: n })));
+  const inp = (k, label, o) => { const e = h('input', Object.assign({ class: 'inp', id: 's_' + k, autocomplete: 'off' }, o || {})); e.value = r[k] || ''; F[k] = e; return field(label, e); };
+  const memSel = (k, label) => { const e = h('select', { class: 'inp', id: 's_' + k }, h('option', { value: '' }, 'Open')); names.forEach(n => e.appendChild(h('option', { value: n, selected: r[k] === n }, n))); if (r[k] && !names.includes(r[k])) e.appendChild(h('option', { value: r[k], selected: true }, r[k])); F[k] = e; return field(label, e); };
+  const canceled = r.Week === 'Canceled';
+  const type = h('select', { class: 'inp', id: 's_Week', disabled: canceled || null });
+  Object.keys(SD.types).filter(k => k !== 'Canceled' || canceled).forEach(k => type.appendChild(h('option', { value: k, selected: r.Week === k }, (/^\d$/.test(k) ? 'Week ' + k + ': ' : '') + SD.types[k])));
+  F.Week = type;
+  const save = h('button', { class: 'btn', type: 'button' }, 'Save');
+  save.addEventListener('click', () => { const f = {}; Object.keys(F).forEach(k => f[k] = F[k].value); call('scheduleSave', [S.code, r.date, f], save, box, d => { SD = d; scheduleEdit(d.rows.find(x => x.date === r.date), 'Saved.'); }); });
+  // swap with another meeting
+  const other = h('select', { class: 'inp', id: 's_swap' }, SD.rows.filter(x => x.date !== r.date && !x.past).map(x => h('option', { value: x.date }, x.label)));
+  const parts = [['speaker', 'Speaker'], ['rotation', 'Rotation'], ['topic', 'Topic']].map(([k, t]) => { const c = h('input', { type: 'checkbox', value: k }); c.checked = k === 'speaker'; return { k, t, c }; });
+  const swap = h('button', { class: 'btn ghost', type: 'button' }, 'Swap');
+  swap.addEventListener('click', () => call('scheduleSwap', [S.code, r.date, other.value, parts.filter(p => p.c.checked).map(p => p.k)], swap, box, d => { SD = d; scheduleEdit(d.rows.find(x => x.date === r.date), 'Swapped with ' + other.options[other.selectedIndex].text + '.'); }));
+  render(r.label, h('div', { class: 'pad' },
+    msg ? h('div', { class: 'ok' }, msg) : null,
+    canceled ? h('div', { class: 'warn' }, 'This meeting was canceled. Restore it from the Attendance tool to change its type.') : null,
+    h('div', { class: 'card' }, field('Meeting type (Focus Group)', type), inp('FocusTopic', 'Topic (Growth Circles, ENP Focus or Community; leave blank if none)')),
+    h('div', { class: 'sect' }, 'KEY SPEAKER'),
+    h('div', { class: 'card' }, inp('Speaker', 'Speaker (a member, or type an outside speaker)', { list: 'schmem' }), dl, inp('SpeakerBusiness', 'Business or title'), inp('SpeakerTopic', 'Talk topic')),
+    h('div', { class: 'sect' }, 'BUSINESS HOT SEAT'),
+    h('div', { class: 'card' }, memSel('Rotation', 'Rotation member (the Hot Seat on Week 3)'), inp('RotationTopic', 'Rotation topic (the Hot Seat challenge or opportunity)')),
+    h('div', { class: 'card' }, inp('Notes', 'Notes')),
+    box, save,
+    h('div', { class: 'sect' }, canceled ? 'CANCELED MEETING' : 'CANCEL THIS MEETING'),
+    canceled ? h('div', { class: 'card' }, h('p', { class: 'help' }, r.Notes), (() => { const b = h('button', { class: 'btn ghost', type: 'button' }, 'Restore this meeting');
+        b.addEventListener('click', () => { if (!confirm('Restore this meeting? Attendance goes back to what it was. A schedule shift isn\u2019t undone.')) return; call('scheduleRestore', [S.code, r.date], b, box, d => { SD = d; scheduleEdit(d.rows.find(x => x.date === r.date), 'Meeting restored.'); }); }); return b; })())
+      : h('div', { class: 'card' }, (() => {
+        const reason = h('input', { class: 'inp', id: 's_cx', maxlength: 150, placeholder: 'For example: snow, building closed' });
+        const sh = h('input', { type: 'checkbox', id: 's_cxs' }); sh.checked = true;
+        const b = h('button', { class: 'btn ghost', type: 'button', style: 'color:#8a2a2a' }, 'Cancel this meeting');
+        b.addEventListener('click', () => { if (!reason.value.trim()) return showErr(box, 'Enter the reason the meeting was canceled.'); if (!confirm('Cancel ' + r.label + '?')) return;
+          call('scheduleCancel', [S.code, r.date, reason.value, sh.checked], b, box, d => { SD = d; scheduleEdit(d.rows.find(x => x.date === r.date), 'Meeting canceled.'); }); });
+        return [field('Why is it canceled?', reason), h('label', { class: 'chk' }, sh, h('span', null, h('strong', null, 'Move the schedule back a week'), h('br'), h('span', { class: 'opt' }, 'The speaker moves to the next meeting; later speakers move down one week.'))),
+          h('p', { class: 'help' }, 'Same as canceling from the Attendance tool: nobody is marked absent for it.'), b]; })()),
+    h('div', { class: 'sect' }, 'MOVE THINGS AROUND'),
+    h('div', { class: 'card' }, field('Swap with', other), h('div', { style: 'display:flex;flex-wrap:wrap;gap:12px' }, parts.map(p => h('label', { class: 'chk' }, p.c, h('span', null, p.t)))), swap),
+    h('button', { class: 'btn ghost', type: 'button', onclick: () => scheduleList() }, 'Back to the schedule')));
+}
+
+/* ---------------- Membership manager (VP) */
+let MD = null;
+function membership(msg) { load('Membership', 'membershipData', [S.code], d => { MD = d; membershipList(msg); }); }
+function niceD(ymd) { return ymd ? niceDate(ymd) : ''; }
+function membershipList(msg) {
+  const card = m => {
+    const due = m.daysToRenewal;
+    const p = [];
+    if (!m.renewal) p.push(h('span', { class: 'pill taken' }, 'Renewal date not set'));
+    else if (due < 0) p.push(h('span', { class: 'pill taken' }, 'Renewal overdue'));
+    else if (due <= 30) p.push(h('span', { class: 'pill due' }, 'Renews in ' + due + (due === 1 ? ' day' : ' days')));
+    if (m.noticeSent && m.renewal && m.noticeSent >= m.renewal.replace(/^\d{4}/, y => y - 1)) p.push(h('span', { class: 'pill' }, 'Notice sent'));
+    if (m.interview) p.push(h('span', { class: 'pill' }, 'Interview ' + niceD(m.interview.slice(0, 10))));
+    if (m.renewal && !m.sixMonthDone && m.sixMonthDue <= MD.today) p.push(h('span', { class: 'pill due' }, 'Six-month review due'));
+    return h('button', { type: 'button', class: 'vcard', onclick: () => memberEdit(m) },
+      h('div', { class: 'nm' }, m.name), h('div', { class: 't2' }, m.profession + (m.renewal ? ' · renews ' + niceD(m.renewal) : '')), p.length ? h('div', { class: 'pills' }, p) : null);
+  };
+  render('Membership', h('div', { class: 'pad' },
+    msg ? h('div', { class: 'ok' }, msg) : null,
+    h('p', { class: 'help' }, 'Soonest renewal first. Renewal notices go out automatically 30 days before the renewal date.'),
+    h('div', { style: 'display:flex;flex-direction:column;gap:10px' }, MD.members.map(card)),
+    h('button', { class: 'btn ghost', type: 'button', onclick: adminHome }, 'Back to Leadership')));
+}
+function memberEdit(m, msg) {
+  const box = errBox();
+  const back = () => memberEdit(MD.members.find(x => x.id === m.id) || m);
+  const done = r => { MD = r.data || r; const nm = MD.members.find(x => x.id === m.id); nm ? memberEdit(nm, r.message || 'Saved.') : membershipList(r.message); };
+  const dateInp = (id, v) => { const e = h('input', { class: 'inp', id: id, type: 'date' }); e.value = v || ''; return e; };
+  const ren = dateInp('m_ren', m.renewal);
+  const saveRen = h('button', { class: 'btn ghost', type: 'button' }, 'Save renewal date');
+  saveRen.addEventListener('click', () => call('membershipSave', [S.code, m.id, { renewal: ren.value }], saveRen, box, done));
+  const sendRenew = h('input', { type: 'checkbox', id: 'm_rs' }); sendRenew.checked = !!m.email;
+  const renew = h('button', { class: 'btn', type: 'button' }, 'Renewal approved');
+  renew.addEventListener('click', () => { if (!confirm('Approve ' + m.name + '’s renewal? Their renewal date moves a year later.')) return; call('membershipRenew', [S.code, m.id, sendRenew.checked], renew, box, done); });
+  const ivDate = dateInp('m_iv', m.interview.slice(0, 10)), ivNotes = h('input', { class: 'inp', id: 'm_ivn', maxlength: 300, placeholder: 'Who, and how it went (optional)' });
+  const saveIv = h('button', { class: 'btn ghost', type: 'button' }, 'Save interview');
+  saveIv.addEventListener('click', () => call('membershipSave', [S.code, m.id, { interviewDate: ivDate.value, interviewNotes: ivNotes.value }], saveIv, box, done));
+  const sxDate = dateInp('m_sx', m.sixMonthDone || MD.today), sxNotes = h('input', { class: 'inp', id: 'm_sxn', maxlength: 300, placeholder: 'Notes (optional)' });
+  const saveSx = h('button', { class: 'btn ghost', type: 'button' }, 'Record six-month review');
+  saveSx.addEventListener('click', () => call('membershipSave', [S.code, m.id, { sixDate: sxDate.value, sixNotes: sxNotes.value }], saveSx, box, done));
+  const endDate = dateInp('m_end', MD.today), endWhy = h('input', { class: 'inp', id: 'm_endr', maxlength: 150, placeholder: 'For example: resigned, didn’t renew' });
+  const endSend = h('input', { type: 'checkbox', id: 'm_ends' }); endSend.checked = !!m.email;
+  const end = h('button', { class: 'btn ghost', type: 'button', style: 'color:#8a2a2a' }, 'Make inactive');
+  end.addEventListener('click', () => { if (!endWhy.value.trim()) return showErr(box, 'Enter the reason.'); if (!confirm('End ' + m.name + '’s membership? They come off the agenda, check-ins and numbers.')) return;
+    call('membershipEnd', [S.code, m.id, { date: endDate.value, reason: endWhy.value, send: endSend.checked }], end, box, done); });
+  render(m.name, h('div', { class: 'pad' },
+    msg ? h('div', { class: 'ok' }, msg) : null,
+    h('div', { class: 'quick' }, h('button', { type: 'button', class: 'pri', onclick: () => memberCompose(m) }, 'Send email')),
+    h('div', { class: 'sect' }, 'RENEWAL'),
+    h('div', { class: 'card' },
+      h('p', { class: 'help' }, m.joined ? 'Member since ' + niceD(m.joined) + '.' : 'Member since isn’t set (Roster manager).') ,
+      field('Renewal date', ren), m.renewal && !m.renewalSet ? h('p', { class: 'help', style: 'margin-top:-8px' }, 'Worked out from Member since. Save it to keep it.') : null, saveRen,
+      m.noticeSent ? h('p', { class: 'help' }, 'Renewal notice sent ' + niceD(m.noticeSent) + '.') : null,
+      h('label', { class: 'chk' }, sendRenew, h('span', null, 'Email them that the renewal went through')), renew),
+    h('div', { class: 'sect' }, 'PRE-RENEWAL INTERVIEW'),
+    h('div', { class: 'card' }, m.interview ? h('p', { class: 'help' }, 'Recorded: ' + m.interview) : null, field('Date', ivDate), field('Notes', ivNotes), saveIv),
+    h('div', { class: 'sect' }, 'SIX-MONTH REVIEW'),
+    h('div', { class: 'card' }, h('p', { class: 'help' }, m.sixMonthDone ? 'Done ' + niceD(m.sixMonthDone) + ' for this term.' : (m.sixMonthDue ? 'Due ' + niceD(m.sixMonthDue) + '.' : 'Set the renewal date first.')), field('Date', sxDate), field('Notes', sxNotes), saveSx),
+    h('div', { class: 'sect' }, 'END MEMBERSHIP'),
+    h('div', { class: 'card' }, field('Date', endDate), field('Reason', endWhy), h('label', { class: 'chk' }, endSend, h('span', null, 'Email them that their membership ended')), end),
+    h('div', { class: 'sect' }, 'MEMBERSHIP LOG'),
+    h('div', { class: 'card' }, h('div', { class: 'log' }, m.log || 'Nothing yet.')),
+    box,
+    h('button', { class: 'btn ghost', type: 'button', onclick: () => membershipList() }, 'Back to membership')));
+}
+function memberCompose(m) {
+  const box = errBox(), T = MD.templates;
+  const fill = t => t.replace(/\[First Name\]/gi, m.name.split(' ')[0]).replace(/\[renewal date\]/gi, m.renewal ? niceDate(m.renewal, true) + ', ' + m.renewal.slice(0, 4) : '[renewal date]')
+    .replace(/\[profession\]/gi, m.profession ? m.profession.toLowerCase() : '[profession]');
+  const pick = h('select', { class: 'inp', id: 'mt' }, h('option', { value: 'CUSTOM' }, 'Write my own'), T.map(t => h('option', { value: t.key }, t.name)));
+  const when = h('p', { class: 'help', style: 'margin-top:6px' });
+  const subj = h('input', { class: 'inp', id: 'ms' }), body = h('textarea', { class: 'inp', id: 'mb', rows: 14 });
+  const loadT = () => { const t = T.find(x => x.key === pick.value); when.textContent = t ? t.when : 'A blank email.'; subj.value = t ? fill(t.subject) : ''; body.value = t ? fill(t.body) : ''; };
+  pick.addEventListener('change', loadT);
+  const due = m.daysToRenewal != null && m.daysToRenewal <= 60;
+  pick.value = due && T.some(t => t.key === 'M1') ? 'M1' : 'CUSTOM'; loadT();
+  const send = h('button', { class: 'btn', type: 'button' }, 'Send to ' + (m.email || 'no email on file'));
+  send.addEventListener('click', () => {
+    if (!subj.value.trim() || !body.value.trim()) return showErr(box, 'Add a subject and a message.');
+    if (/\[[A-Za-z][^\]\n]{0,40}\]/.test(subj.value + body.value)) return showErr(box, 'Fill in the parts still in [brackets] first.');
+    call('membershipEmail', [S.code, m.id, { key: pick.value, subject: subj.value, body: body.value }], send, box, r => { MD = r.data; memberEdit(MD.members.find(x => x.id === m.id), r.message); });
+  });
+  render('Email ' + m.name.split(' ')[0], h('div', { class: 'pad' },
+    !m.email ? h('div', { class: 'warn' }, m.name + ' has no email address. Add one in the Roster manager.') : null,
+    h('div', { class: 'card' }, h('div', null, h('label', { class: 'lbl', for: 'mt' }, 'Template'), pick, when), field('Subject', subj),
+      h('div', null, h('label', { class: 'lbl', for: 'mb' }, 'Message'), body, h('p', { class: 'help', style: 'margin-top:6px' }, 'Your name and officer role are added below. Replies come to you (or the address in Settings).'))),
+    box, send, h('button', { class: 'btn ghost', type: 'button', onclick: () => memberEdit(m) }, 'Cancel')));
+}
+
+/* ---------------- Meeting manager: running order with timer, today's visitors */
+let MT = null, mtTick = null;
+function meetingMgr() { load('Meeting', 'meetingDay', [S.code], d => { MT = d; MT.idx = 0; MT.segStart = null; MT.paused = 0; MT.ask = 0; MT.askStart = null; showMeeting(); }); }
+function mmss(sec) { const neg = sec < 0; sec = Math.abs(Math.round(sec)); return (neg ? '+' : '') + Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0'); }
+function showMeeting() {
+  clearInterval(mtTick);
+  const segs = MT.segments, seg = segs[MT.idx];
+  const tm = /(\d{1,2}):(\d{2})/.exec(String(MT.start || '')) || [0, 7, 10], sh = Number(tm[1]), sm = Number(tm[2]);
+  const planStart = i => sh * 60 + sm + segs.slice(0, i).reduce((t, x) => t + x.min, 0);
+  const clock = mins => { const H = Math.floor(mins / 60), M = mins % 60; return (H > 12 ? H - 12 : H) + ':' + String(M).padStart(2, '0'); };
+  const detail = {
+    'Key Speaker': MT.speaker ? MT.speaker + (MT.speakerTopic ? ': ' + MT.speakerTopic : '') : 'No speaker set',
+    'Focus Group': MT.focus + (MT.week === '3' && MT.hotSeat ? ': ' + MT.hotSeat + (MT.hotSeatTopic ? ', ' + MT.hotSeatTopic : '') : '') + (MT.week !== '3' && MT.topic ? ' (' + MT.topic + ')' : ''),
+    'Weekly Ask': (MT.askOrder || []).length + ' members, 60 seconds each, then guests'
+  };
+  // Members go around the room in seating order, so the screen counts turns instead of naming people.
+  const askN = (MT.askOrder || []).length, askList = Array.from({ length: askN }, (_, k) => 'Member ' + (k + 1)).concat(MT.visitors.length ? ['Guests'] : []);
+  const big = h('div', { style: 'font-size:64px;font-weight:700;color:#1D355F;text-align:center;font-variant-numeric:tabular-nums' }, mmss(seg.min * 60));
+  const sub = h('div', { style: 'text-align:center;font-size:15px;color:#5a6170;min-height:20px' });
+  const spotBox = h('div');
+  const status = h('p', { class: 'small', style: 'text-align:center' });
+  const startBtn = h('button', { class: 'btn', type: 'button' }, MT.segStart ? 'Pause' : 'Start');
+  const elapsed = () => MT.segStart ? (Date.now() - MT.segStart) / 1000 + MT.paused : MT.paused;
+  const paint = () => {
+    const left = seg.min * 60 - elapsed();
+    big.textContent = mmss(left);
+    big.style.color = left < 0 ? '#8a2a2a' : left <= 60 ? '#a07a00' : '#1D355F';
+    sub.textContent = left < 0 ? 'Over time' : left <= 60 ? 'One minute left' : '';
+    if (seg.name === 'Weekly Ask' && askList.length) {
+      // 60 seconds per member; tap Next person when each one finishes.
+      const i = Math.min(MT.ask, askList.length - 1), inAsk = MT.askStart ? (Date.now() - MT.askStart) / 1000 : 0, guests = askList[i] === 'Guests';
+      spotBox.textContent = '';
+      const nextP = h('button', { class: 'btn', type: 'button', style: 'min-height:48px' }, i < askList.length - 1 ? (askList[i + 1] === 'Guests' ? 'Next: guests' : 'Next member') : 'Done');
+      nextP.addEventListener('click', () => { if (MT.ask < askList.length - 1) { MT.ask++; MT.askStart = MT.segStart ? Date.now() : null; paint(); } });
+      spotBox.appendChild(h('div', { class: 'card', style: 'text-align:center;gap:6px' }, h('div', { class: 'grp', style: 'margin:0' }, guests ? 'GUESTS' : 'MEMBER ' + (i + 1) + ' OF ' + (MT.askOrder || []).length),
+        guests ? h('div', { style: 'font-size:20px;font-weight:700' }, 'Guests introduce themselves') : null,
+        guests ? null : h('div', { style: 'font-size:28px;font-weight:700;color:' + (inAsk >= 60 ? '#8a2a2a' : inAsk >= 50 ? '#a07a00' : '#1D355F') }, mmss(60 - inAsk)),
+        nextP));
+    }
+    const nowMin = new Date().getHours() * 60 + new Date().getMinutes(), planned = planStart(MT.idx) + elapsed() / 60;
+    const diff = Math.round(nowMin - planned);
+    status.textContent = 'Planned ' + clock(planStart(MT.idx)) + ' to ' + clock(planStart(MT.idx + 1)) + (MT.segStart ? (diff > 1 ? '. Running ' + diff + ' min behind.' : diff < -1 ? '. Running ' + (-diff) + ' min ahead.' : '. On schedule.') : '');
+  };
+  startBtn.addEventListener('click', () => {
+    if (MT.segStart) { MT.paused = elapsed(); MT.segStart = null; startBtn.textContent = 'Start'; clearInterval(mtTick); }
+    else { MT.segStart = Date.now(); if (seg.name === 'Weekly Ask' && !MT.askStart) MT.askStart = Date.now(); startBtn.textContent = 'Pause'; mtTick = setInterval(paint, 500); }
+  });
+  const go = d => { const n = MT.idx + d; if (n < 0 || n >= segs.length) return; const running = !!MT.segStart; MT.idx = n; MT.paused = 0; MT.segStart = running ? Date.now() : null; showMeeting(); };
+  const list = segs.map((x, i) => h('button', { type: 'button', class: 'arow', style: i === MT.idx ? 'border-color:#1D355F;border-width:2px' : (i < MT.idx ? 'opacity:.55' : ''), onclick: () => { MT.idx = i; MT.paused = 0; MT.segStart = MT.segStart ? Date.now() : null; showMeeting(); } },
+    h('div', { class: 'who' }, h('b', null, (i + 1) + '. ' + x.name), h('span', null, clock(planStart(i)) + ' · ' + x.min + ' min' + (detail[x.name] ? ' · ' + detail[x.name] : ''))),
+    i < MT.idx ? h('span', { class: 'pill' }, 'Done') : null));
+  render('Meeting', h('div', { class: 'pad' },
+    h('div', { class: 't2', style: 'text-align:center' }, MT.meetingLabel + (MT.today ? '' : ' (not today)')),
+    h('div', { class: 'card', style: 'gap:8px' },
+      h('div', { style: 'text-align:center;font-size:20px;font-weight:700;color:#1D355F' }, seg.name),
+      detail[seg.name] ? h('div', { style: 'text-align:center;font-size:15px' }, detail[seg.name]) : null,
+      big, sub, h('p', { class: 'help', style: 'text-align:center' }, seg.note), status),
+    spotBox,
+    h('div', { class: 'quick' }, h('button', { type: 'button', onclick: () => go(-1) }, 'Back'), startBtn, h('button', { type: 'button', class: 'pri', onclick: () => go(1) }, 'Next')),
+    h('button', { class: 'btn ghost', type: 'button', onclick: () => { clearInterval(mtTick); meetingVisitors(); } }, 'Today’s visitors (' + MT.visitors.length + ')'),
+    h('button', { class: 'btn ghost', type: 'button', onclick: () => { clearInterval(mtTick); doorPrize(); } }, 'Door prize drawing'),
+    h('div', { class: 'sect' }, 'RUNNING ORDER'),
+    h('div', { style: 'display:flex;flex-direction:column;gap:8px' }, list),
+    h('button', { class: 'btn ghost', type: 'button', onclick: () => { clearInterval(mtTick); adminHome(); } }, 'Back to Leadership')));
+  paint();
+  if (MT.segStart) mtTick = setInterval(paint, 500);
+}
+function doorPrize(result) {
+  if (!result) return load('Door Prize', 'doorPrizeData', [S.code], d => doorPrize(d), showMeeting);
+  const D = result, box = errBox();
+  const draw = h('button', { class: 'btn', type: 'button' }, D.winner ? 'Draw again' : 'Draw the winner');
+  draw.addEventListener('click', () => { if (D.winner && !confirm('Draw again? Both drawings are logged.')) return; call('doorPrizeDraw', [S.code], draw, box, r => doorPrize(r)); });
+  render('Door Prize', h('div', { class: 'pad' },
+    D.winner ? h('div', { class: 'card', style: 'text-align:center;gap:6px' }, h('div', { class: 'grp', style: 'margin:0' }, 'THE WINNER IS'),
+      h('div', { style: 'font-size:30px;font-weight:700;color:#1D355F' }, D.winner),
+      h('div', { class: 't2' }, D.winnerTickets + ' of ' + D.total + (D.total === 1 ? ' ticket' : ' tickets'))) : null,
+    h('p', { class: 'help' }, 'One ticket per referral entered in the app since ' + D.sinceLabel + '. The more referrals, the better the odds.'),
+    D.entries.length ? h('div', { class: 'card', style: 'padding:4px 8px' }, h('table', { class: 'rtab' }, h('tbody', null,
+      D.entries.map(e => h('tr', null, h('td', null, e.name), h('td', { class: 'v' }, e.n + (e.n === 1 ? ' ticket' : ' tickets'))))))) :
+      h('div', { class: 'card' }, h('p', { class: 'help' }, 'No referrals entered since ' + D.sinceLabel + ' yet.')),
+    box, D.total ? draw : null,
+    h('button', { class: 'btn ghost', type: 'button', onclick: showMeeting }, 'Back to the running order')));
+}
+function meetingVisitors() {
+  const refresh = h('button', { class: 'btn ghost', type: 'button' }, 'Refresh');
+  refresh.addEventListener('click', () => { refresh.disabled = true; google.script.run.withSuccessHandler(d => { MT.visitors = d.visitors; meetingVisitors(); }).withFailureHandler(() => { refresh.disabled = false; }).meetingDay(S.code); });
+  render('Today’s Visitors', h('div', { class: 'pad' },
+    h('p', { class: 'help' }, MT.visitors.length + (MT.visitors.length === 1 ? ' visitor has' : ' visitors have') + ' signed in for ' + MT.meetingLabel + '.'),
+    MT.visitors.length ? h('div', { style: 'display:flex;flex-direction:column;gap:8px' }, MT.visitors.map(v => h('div', { class: 'card', style: 'gap:2px;padding:12px 14px' },
+      h('div', { style: 'font-size:19px;font-weight:700;color:#1D355F' }, v.name),
+      h('div', { style: 'font-size:15px' }, [v.business, v.profession].filter(String).join(' · ') || ' '),
+      v.invitedBy ? h('div', { class: 't2' }, 'Guest of ' + v.invitedBy) : null))) : h('div', { class: 'card' }, h('p', { class: 'help' }, 'No visitors yet.')),
+    refresh,
+    h('button', { class: 'btn', type: 'button', onclick: showMeeting }, 'Back to the running order')));
+}
+
+/* ---------------- visitors (Leadership tool) */
+let VD = null, vFilter = 'follow', vSearch = '';
+const isClosed = v => (VD.closed || []).includes(v.Status);
+const isDue = v => !!v['Follow-Up Date'] && v['Follow-Up Date'] <= VD.today && !isClosed(v);
+function niceDate(ymd, withDay) {
+  if (!ymd) return '';
+  const p = ymd.split('-').map(Number), d = new Date(p[0], p[1] - 1, p[2]);
+  return d.toLocaleDateString('en-US', withDay ? { weekday: 'long', month: 'long', day: 'numeric' } : { month: 'short', day: 'numeric', year: 'numeric' });
+}
+function visitors(msg) {
+  if (VD) return visitorList(msg);
+  render('Visitors', h('div', { class: 'pad' }, h('p', { class: 'note', style: 'padding:40px 0' }, 'Loading visitors…')));
+  google.script.run.withSuccessHandler(d => { VD = d; visitorList(msg); })
+    .withFailureHandler(e => render('Visitors', h('div', { class: 'pad' }, h('div', { class: 'err' }, (e && e.message) || 'Visitors couldn’t be loaded.'),
+      h('button', { class: 'btn ghost', type: 'button', onclick: adminHome }, 'Back to Leadership'))))
+    .visitorsData(S.code);
+}
+function visitorList(msg) {
+  const search = h('input', { class: 'inp', id: 'vs', placeholder: 'Search name, business or profession', value: vSearch, autocomplete: 'off' });
+  const filt = h('select', { class: 'inp', id: 'vf' },
+    h('option', { value: 'follow', selected: vFilter === 'follow' }, 'Still in follow-up'),
+    h('option', { value: 'due', selected: vFilter === 'due' }, 'Follow-up date due'),
+    h('option', { value: 'closed', selected: vFilter === 'closed' }, 'Closed (no more follow-up)'),
+    h('option', { value: 'all', selected: vFilter === 'all' }, 'All visitors'),
+    VD.statuses.map(st => h('option', { value: 's:' + st, selected: vFilter === 's:' + st }, 'Status: ' + st)));
+  const box = h('div', { style: 'display:flex;flex-direction:column;gap:10px' });
+  const count = h('p', { class: 'small' });
+  const paint = () => {
+    vSearch = search.value; vFilter = filt.value;
+    const q = vSearch.trim().toLowerCase();
+    const rows = VD.visitors.filter(v => {
+      if (q && ![v.Name, v.Business, v.Profession].join(' ').toLowerCase().includes(q)) return false;
+      if (vFilter === 'follow') return !isClosed(v);
+      if (vFilter === 'closed') return isClosed(v);
+      if (vFilter === 'due') return isDue(v);
+      if (vFilter.startsWith('s:')) return v.Status === vFilter.slice(2);
+      return true;
+    });
+    count.textContent = rows.length + ' of ' + VD.visitors.length + ' visitors';
+    box.textContent = '';
+    if (!rows.length) box.appendChild(h('div', { class: 'card' }, h('p', { class: 'help' }, 'No visitors match.')));
+    rows.forEach(v => {
+      const due = isDue(v);
+      box.appendChild(h('button', { type: 'button', class: 'vcard', onclick: () => visitorForm(v) },
+        h('div', { class: 'nm' }, v.Name),
+        h('div', { class: 't2' }, [v.Business, v.Profession].filter(String).join(' · ') || 'No business listed'),
+        h('div', { class: 'pills' },
+          h('span', { class: 'pill' }, v.Status || 'No status'),
+          v['Open Seat?'] === 'Taken' ? h('span', { class: 'pill taken' }, 'Seat taken') : v['Open Seat?'] ? h('span', { class: 'pill' }, 'Seat: ' + v['Open Seat?']) : null,
+          h('span', { class: 'pill', style: 'background:#fff;border:1px solid #dde3ec' }, v['Visit Date'] ? 'Visited ' + niceDate(v['Visit Date']) : 'Reached out'),
+          v['Follow-Up Date'] && !isClosed(v) ? h('span', { class: 'pill' + (due ? ' due' : '') }, (due ? 'Follow up due ' : 'Follow up ') + niceDate(v['Follow-Up Date'])) : null)));
+    });
+  };
+  search.addEventListener('input', paint);
+  filt.addEventListener('change', paint);
+  render('Visitors', h('div', { class: 'pad' },
+    msg ? h('div', { class: 'ok' }, msg) : null,
+    h('button', { class: 'btn', type: 'button', onclick: () => visitorForm(null) }, 'Add a visitor'),
+    search, filt, count, box,
+    h('button', { class: 'btn ghost', type: 'button', onclick: () => { VD = null; visitors(); } }, 'Refresh list'),
+    h('button', { class: 'btn ghost', type: 'button', onclick: adminHome }, 'Back to Leadership')));
+  paint();
+}
+function visitorForm(v, msg) {
+  const isNew = !v; v = v || { Status: 'Inquiry received' };
+  const box = errBox(), F = {};
+  const inp = (k, o) => { const e = h('input', Object.assign({ class: 'inp', id: 'v_' + k.replace(/\W/g, ''), autocomplete: 'off' }, o || {})); e.value = v[k] || ''; F[k] = e; return field(k, e); };
+  const area = (k, rows) => { const e = h('textarea', { class: 'inp', id: 'v_' + k.replace(/\W/g, ''), rows: rows || 3 }); e.value = v[k] || ''; F[k] = e; return field(k, e); };
+  const sel = (k, opts) => { const e = h('select', { class: 'inp', id: 'v_' + k.replace(/\W/g, '') }, h('option', { value: '' }, '')); opts.forEach(o => e.appendChild(h('option', { value: o, selected: (v[k] || '') === o }, o))); if (v[k] && !opts.includes(v[k])) e.appendChild(h('option', { value: v[k], selected: true }, v[k])); F[k] = e; return field(k, e); };
+  const dl = h('datalist', { id: 'memlist' }, VD.members.map(m => h('option', { value: m.name })));
+  const save = h('button', { class: 'btn', type: 'button' }, isNew ? 'Add visitor' : 'Save changes');
+  save.addEventListener('click', () => {
+    const f = {}; Object.keys(F).forEach(k => f[k] = F[k].value);
+    if (!f.Name.trim()) return showErr(box, 'Enter the visitor’s name.');
+    if (!isNew && f.Status === 'Joined' && v.Status !== 'Joined' && !onRoster(v)) return joinForm(Object.assign({}, v, f), true);
+    call('visitorSave', [S.code, isNew ? null : v.VisitorId, f], save, box, r => {
+      const i = VD.visitors.findIndex(x => x.VisitorId === r.VisitorId);
+      if (i >= 0) VD.visitors[i] = r; else VD.visitors.unshift(r);
+      visitorForm(r, isNew ? 'Visitor added.' : 'Saved.');
+    });
+  });
+  const tel = x => String(x || '').replace(/[^\d+]/g, '');
+  render(isNew ? 'Add Visitor' : v.Name, h('div', { class: 'pad' },
+    msg ? h('div', { class: 'ok' }, msg) : null,
+    v.Status === 'Do not contact' ? h('div', { class: 'warn' }, v.Name + ' asked not to be contacted. Emails from this page are turned off.') : null,
+    !isNew ? h('div', { class: 'quick' },
+      v.Status === 'Do not contact' ? null : h('button', { type: 'button', class: 'pri', onclick: () => compose(v) }, 'Send email'),
+      v.Phone ? h('a', { href: 'tel:' + tel(v.Phone) }, 'Call') : null,
+      v.Phone ? h('a', { href: 'sms:' + tel(v.Phone) }, 'Text') : null) : null,
+    !isNew && !onRoster(v) ? h('button', { class: 'btn ghost', type: 'button', onclick: () => joinForm(v) }, 'Add to Roster as a member') : null,
+    !isNew && onRoster(v) ? h('div', { class: 'ok' }, v.Name + ' is on the Roster.') : null,
+    h('div', { class: 'sect' }, 'FOLLOW-UP'),
+    h('div', { class: 'card' },
+      sel('Status', VD.statuses), inp('Follow-Up Date', { type: 'date' }),
+      h('p', { class: 'help', style: 'margin-top:-8px' }, (VD.closed || []).join(', ').replace(/, ([^,]*)$/, ' and $1') + ' close the follow-up: no more reminders.'),
+      sel('Open Seat?', ['Open', 'Check', 'Taken']), area('Seat Conflict', 2), inp('To Verify'), area('Notes', 4)),
+    h('div', { class: 'sect' }, 'CONTACT'),
+    h('div', { class: 'card' },
+      inp('Name', { maxlength: 80 }), inp('Business'), inp('Profession'), inp('Title'),
+      inp('Phone', { inputmode: 'tel' }), inp('Alt Phone', { inputmode: 'tel' }),
+      inp('Email', { inputmode: 'email', autocapitalize: 'off' }), inp('Alt Email', { inputmode: 'email', autocapitalize: 'off' }), area('Address', 2)),
+    h('div', { class: 'sect' }, 'VISIT'),
+    h('div', { class: 'card' },
+      inp('Visit Date', { type: 'date' }),
+      h('p', { class: 'help', style: 'margin-top:-8px' }, 'Leave blank for someone who reached out without visiting.'),
+      inp('Invited By', { list: 'memlist' }), dl, inp('Heard About ENP'),
+      sel('OK to Email', ['YES', 'NO']), sel('Left Card', ['YES', 'NO']), sel('Possible BNI', ['YES', 'NO']),
+      v['Signed In'] ? h('p', { class: 'help' }, 'Signed in on the tablet ' + v['Signed In']) : null),
+    !isNew ? h('div', { class: 'sect' }, 'EMAILS SENT') : null,
+    !isNew ? h('div', { class: 'card' }, h('div', { class: 'log' }, v['Email Log'] || 'None yet.')) : null,
+    box, save,
+    h('button', { class: 'btn ghost', type: 'button', onclick: () => visitorList() }, 'Back to visitors')));
+}
+function onRoster(v) {
+  const n = x => String(x || '').toLowerCase().replace(/[^a-z0-9@.]/g, '');
+  return VD.members.some(m => n(m.name) === n(v.Name) || (v.Email && n(m.email) === n(v.Email)));
+}
+function joinForm(v, fromStatus) {
+  const box = errBox(), seatBox = h('div');
+  const first = (k, alt) => v[k] || (alt ? v[alt] : '') || '';
+  const mk = (id, val, o) => { const e = h('input', Object.assign({ class: 'inp', id: id, autocomplete: 'off' }, o || {})); e.value = val; return e; };
+  const nm = mk('j_n', first('Name')), pr = mk('j_p', first('Profession')), ph = mk('j_ph', first('Phone', 'Alt Phone'), { inputmode: 'tel' }),
+    em = mk('j_e', first('Email', 'Alt Email'), { inputmode: 'email', autocapitalize: 'off' }), bz = mk('j_b', first('Business')),
+    ti = mk('j_t', first('Title')), ad = mk('j_a', first('Address')), jd = mk('j_d', VD.today, { type: 'date' });
+  const send = h('input', { type: 'checkbox', id: 'j_s' }); send.checked = true;
+  let confirmSeat = false;
+  const btn = h('button', { class: 'btn', type: 'button' }, 'Add to Roster');
+  btn.addEventListener('click', () => {
+    if (!nm.value.trim()) return showErr(box, 'Enter the member’s name.');
+    if (!pr.value.trim()) return showErr(box, 'Enter the profession as it should appear on the agenda.');
+    if (send.checked && !em.value.trim()) return showErr(box, 'Add an email address to send the check-in link, or untick that box.');
+    btn.disabled = true; btn.textContent = 'Adding…'; showErr(box, '');
+    google.script.run
+      .withSuccessHandler(r => {
+        VD.members.push({ name: r.name, profession: pr.value, email: em.value });
+        if (r.visitor) { const i = VD.visitors.findIndex(x => x.VisitorId === r.visitor.VisitorId); if (i >= 0) VD.visitors[i] = r.visitor; }
+        visitorForm(r.visitor || v, r.name + ' was added to the Roster' + (r.link ? '. ' + r.link.replace(/^Sent 1\.$/, 'Their check-in link was emailed.') : '.'));
+      })
+      .withFailureHandler(e => {
+        btn.disabled = false; btn.textContent = 'Add to Roster';
+        const msg = (e && e.message) || 'Something went wrong.';
+        if (msg.indexOf('SEAT:') >= 0) {
+          const who = msg.slice(msg.indexOf('SEAT:') + 5);
+          const ok = h('input', { type: 'checkbox', id: 'j_c' });
+          ok.addEventListener('change', () => confirmSeat = ok.checked);
+          seatBox.textContent = '';
+          seatBox.appendChild(h('div', { class: 'warn' }, who + ' already holds the ' + pr.value + ' seat. ENP seats one member per profession.',
+            h('label', { class: 'chk', style: 'margin-top:8px' }, ok, h('span', null, 'The Board approved this anyway (for example, a separate specialty). Add them.'))));
+        } else showErr(box, msg);
+      })
+      .visitorJoin(S.code, v.VisitorId, { name: nm.value, profession: pr.value, phone: ph.value, email: em.value, business: bz.value,
+        title: ti.value, address: ad.value, joined: jd.value, sendLink: send.checked, confirmSeat: confirmSeat });
+  });
+  render('Add to Roster', h('div', { class: 'pad' },
+    fromStatus ? h('div', { class: 'warn' }, 'Marking someone Joined adds them to the Roster. Check their details, then tap Add to Roster.') : null,
+    h('p', { class: 'help' }, 'This adds ' + (v.Name || 'them') + ' to the Roster as an active member, with a personal check-in link, and marks them Joined here. The agenda, check-ins and numbers pick them up from the Roster.'),
+    h('div', { class: 'card' },
+      field('Name', nm), field('Profession, as it appears on the agenda', pr), field('Phone', ph), field('Email', em),
+      field('Business', bz), field('Title', ti), field('Address', ad), field('Member since', jd),
+      h('p', { class: 'help', style: 'margin-top:-6px' }, 'Attendance counts from this date.'),
+      h('label', { class: 'chk' }, send, h('span', null, 'Email their personal check-in link now'))),
+    seatBox, box, btn,
+    h('button', { class: 'btn ghost', type: 'button', onclick: () => visitorForm(v) }, 'Cancel')));
+}
+function fillTemplate(text, v) {
+  const first = String(v.Name || '').replace(/\(.*?\)|".*?"|“.*?”/g, ' ').trim().split(/\s+/)[0] || '[First Name]';
+  return text.replace(/\[First Name\]/gi, first)
+    .replace(/\[day\]/gi, v['Visit Date'] ? niceDate(v['Visit Date'], true) : '[day]')
+    .replace(/\[profession\]/gi, v.Profession ? v.Profession.toLowerCase() : '[profession]')
+    .replace(/\[business\]/gi, v.Business || '[business]');
+}
+function compose(v) {
+  const T = VD.templates;
+  if (!T.length) return render('Send Email', h('div', { class: 'pad' }, h('div', { class: 'err' }, 'The Templates tab is empty. Run setup() to restore the four templates.'), h('button', { class: 'btn ghost', type: 'button', onclick: () => visitorForm(v) }, 'Back')));
+  const filled = v['Open Seat?'] === 'Taken';
+  const guess = (v['Visit Date'] ? (filled ? 'T2' : 'T1') : (filled ? 'T4' : 'T3'));
+  let t = T.find(x => x.key === guess) || T[0];
+  const box = errBox();
+  const OWN = { key: 'CUSTOM', name: 'Write my own', when: 'A blank email. Your signature is added below.', subject: '', body: '', attach: false, status: '' };
+  const pick = h('select', { class: 'inp', id: 'tp' }, h('option', { value: 'CUSTOM' }, 'Write my own'),
+    h('optgroup', { label: 'Visitor follow-up' }, T.filter(x => /^T/.test(x.key)).map(x => h('option', { value: x.key, selected: x.key === t.key }, x.name))),
+    h('optgroup', { label: 'Application' }, T.filter(x => /^A/.test(x.key)).map(x => h('option', { value: x.key, selected: x.key === t.key }, x.name))));
+  const att = h('input', { type: 'checkbox', id: 'tatt' });
+  const when = h('p', { class: 'help', style: 'margin-top:6px' });
+  const subj = h('input', { class: 'inp', id: 'ts' });
+  const body = h('textarea', { class: 'inp', id: 'tb', rows: 18 });
+  const attach = h('div');
+  const statusSel = h('select', { class: 'inp', id: 'tst' }, h('option', { value: '' }, 'Leave it as ' + (v.Status || 'is')), VD.statuses.map(st => h('option', { value: st }, st)));
+  const send = h('button', { class: 'btn', type: 'button' }, 'Send to ' + (v.Email || 'no email on file'));
+  const load = () => {
+    t = pick.value === 'CUSTOM' ? OWN : T.find(x => x.key === pick.value);
+    when.textContent = t.when;
+    subj.value = fillTemplate(t.subject, v);
+    body.value = fillTemplate(t.body, v) + (VD.signature ? '\n\n' + VD.signature.replace(/\\n/g, '\n') : '');
+    att.checked = !!t.attach; paintAttach();
+    statusSel.value = t.status && VD.statuses.includes(t.status) ? t.status : '';
+  };
+  const paintAttach = () => {
+    attach.textContent = '';
+    attach.appendChild(h('label', { class: 'chk' }, att, h('span', null, 'Attach the membership application')));
+    if (att.checked && !VD.appFileSet) attach.appendChild(h('div', { class: 'warn', style: 'margin-top:8px' }, 'No application file is set in Settings yet. Add its Drive link there before sending.'));
+  };
+  att.addEventListener('change', paintAttach);
+  pick.addEventListener('change', load);
+  send.addEventListener('click', () => {
+    if (/\[[A-Za-z][^\]\n]{0,40}\]/.test(subj.value + body.value)) return showErr(box, 'Fill in the parts still in [brackets] first.');
+    if (!subj.value.trim()) return showErr(box, 'Add a subject.');
+    call('visitorSendEmail', [S.code, v.VisitorId, { key: t.key, subject: subj.value, body: body.value, status: statusSel.value, attach: att.checked }], send, box, r => {
+      const i = VD.visitors.findIndex(x => x.VisitorId === r.VisitorId); if (i >= 0) VD.visitors[i] = r;
+      visitorForm(r, 'Email sent to ' + r.Email + '.');
+    });
+  });
+  load();
+  render('Send Email', h('div', { class: 'pad' },
+    !v.Email ? h('div', { class: 'warn' }, v.Name + ' has no email address. Add one on their details page first.') : null,
+    v['OK to Email'] === 'NO' ? h('div', { class: 'warn' }, v.Name + ' didn’t tick “OK to email me” on the sign-in form.') : null,
+    h('div', { class: 'card' },
+      h('div', null, h('label', { class: 'lbl', for: 'tp' }, 'Template'), pick, when),
+      field('Subject', subj),
+      h('div', null, h('label', { class: 'lbl', for: 'tb' }, 'Message'), body, h('p', { class: 'help', style: 'margin-top:6px' }, 'You can edit the message before sending. Replies come to the address in Settings, and a copy is sent there too.')),
+      attach,
+      field('After sending, set Status to', statusSel)),
+    box, send,
+    h('button', { class: 'btn ghost', type: 'button', onclick: () => visitorForm(v) }, 'Cancel')));
+}
+
+/* ---------------- introductions */
+function introForm(entry, preset) {
+  const e = entry || { rating: 'Warm', other: preset || '' };
+  let rating = e.rating || 'Warm';
+  const mem = memberSelect('im', e.other);
+  const contact = h('input', { class: 'inp', id: 'ic', maxlength: 100, placeholder: 'Name and company', value: e.contact || '' });
+  const phone = h('input', { class: 'inp', id: 'ip', maxlength: 40, inputmode: 'tel', value: e.phone || '' });
+  const email = h('input', { class: 'inp', id: 'ie', maxlength: 120, inputmode: 'email', placeholder: 'name@company.com', value: e.email || '' });
+  const [desc, dcnt] = counted('id', 300, e.description, 'What should they know before they call?', 3);
+  const seg = h('div', { class: 'seg' });
+  const paint = () => { seg.textContent = ''; ['Hot', 'Warm', 'Info'].forEach(r => seg.appendChild(h('button', { type: 'button', class: r === rating ? 'on' : '', 'aria-pressed': String(r === rating), onclick: () => { rating = r; paint(); } }, r))); };
+  paint();
+  const box = errBox();
+  const btn = h('button', { class: 'btn', type: 'button' });
+  const label = () => btn.textContent = (entry ? 'Save and send update' : 'Send') + (mem.value ? ' to ' + mem.value : '');
+  mem.addEventListener('change', label); label();
+  btn.addEventListener('click', () => {
+    if (!mem.value) return showErr(box, 'Pick the member the referral is for.');
+    if (!contact.value.trim()) return showErr(box, 'Enter who the referral is.');
+    if (!phone.value.trim() && !email.value.trim()) return showErr(box, 'Enter a phone number, an email, or both.');
+    call('saveIntroduction', [S.code, { member: mem.value, contact: contact.value, phone: phone.value, email: email.value, description: desc.value, rating: rating }, entry ? entry.id : null], btn, box, r => introSent(r, !!entry));
+  });
+  render(entry ? 'Edit Referral' : 'New Referral', h('div', { class: 'pad' },
+    h('div', { class: 'card' },
+      field('Which member is the referral for?', mem),
+      field('Who is the referral? (name and company)', contact),
+      field('Phone', phone), field('Email', email),
+      h('p', { class: 'help', style: 'margin-top:-6px' }, 'Enter a phone number, an email, or both.'),
+      h('div', null, h('label', { class: 'lbl', for: 'id' }, 'What’s the referral about?'), desc, dcnt),
+      h('div', null, h('div', { class: 'lbl' }, 'How warm is it?'), seg,
+        h('p', { class: 'help', style: 'margin-top:6px' }, 'Hot: they expect the call. Warm: they know you’ll reach out. Info: contact details only.'))),
+    box, btn,
+    h('p', { class: 'note' }, 'The member gets an email right away, and you’re copied. The person you’re referring doesn’t get anything from ENP.')));
+}
+function introSent(r, wasEdit) {
+  const e = r.entry, warn = mailNote(r.mail);
+  render(wasEdit ? 'Edit Referral' : 'New Referral', h('div', { class: 'pad', style: 'padding-top:26px' },
+    h('div', { style: 'display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center' },
+      checkmark(),
+      h('div', { class: 'h2' }, wasEdit ? 'Referral updated' : (r.mail && r.mail.sent ? 'Referral sent' : 'Referral saved')),
+      h('div', { class: 't2' }, (r.mail && r.mail.sent ? 'Emailed to ' + r.mail.to + (wasEdit ? ' as an update' : '') + ', copy to you' : 'Saved') , h('br'), e.createdLabel)),
+    warn ? h('div', { class: 'warn' }, warn) : null,
+    h('div', { class: 'card', style: 'gap:6px;font-size:14px;line-height:1.5' },
+      h('div', { class: 'grp', style: 'margin:0' }, 'REFERRAL FOR ' + e.other.toUpperCase()),
+      h('div', null, h('strong', null, e.contact)),
+      e.phone ? h('div', null, e.phone) : null, e.email ? h('div', null, e.email) : null,
+      e.description ? h('div', { class: 't2' }, e.description) : null,
+      h('div', null, h('span', { class: 'pill' + (e.rating === 'Hot' ? ' hot' : '') }, e.rating))),
+    h('button', { class: 'btn', type: 'button', onclick: () => introForm() }, 'Send another referral'),
+    h('button', { class: 'btn ghost', type: 'button', onclick: () => backHome() }, 'Back to home')));
+}
+function checkmark() {
+  const ns = 'http://www.w3.org/2000/svg', s = document.createElementNS(ns, 'svg');
+  s.setAttribute('width', '64'); s.setAttribute('height', '64'); s.setAttribute('viewBox', '0 0 64 64'); s.setAttribute('aria-hidden', 'true');
+  s.innerHTML = '<circle cx="32" cy="32" r="30" fill="#1D355F"/><path d="M19 33l9 9 17-19" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>';
+  return s;
+}
+
+/* ---------------- connect meetings */
+function connectForm(entry, preset) {
+  const box = errBox();
+  const date = h('input', { class: 'inp', id: 'cd', type: 'date', value: (entry && entry.meetingOn) || today(), max: today() });
+  const btn = h('button', { class: 'btn', type: 'button' }, entry ? 'Save changes' : 'Save Connect Meeting');
+  let body, getArgs;
+  if (entry) {
+    const mem = memberSelect('cm', entry.other);
+    body = field('Who did you meet with?', mem);
+    getArgs = () => mem.value ? { member: mem.value, date: date.value } : null;
+  } else {
+    const picked = new Set(preset ? [preset] : []);
+    const chips = h('div', { class: 'chips' });
+    const paint = () => { chips.textContent = ''; S.members.forEach(m => chips.appendChild(h('button', { type: 'button', class: 'chip' + (picked.has(m.name) ? ' on' : ''), 'aria-pressed': String(picked.has(m.name)), onclick: () => { picked.has(m.name) ? picked.delete(m.name) : picked.add(m.name); paint(); btn.textContent = picked.size > 1 ? 'Save ' + picked.size + ' Connect Meetings' : 'Save Connect Meeting'; } }, m.name))); };
+    body = h('div', null, h('div', { class: 'lbl' }, 'Who did you meet with?'), h('p', { class: 'help', style: 'margin-bottom:8px' }, 'Pick more than one if it was a group. Each person counts as one meeting.'), chips);
+    getArgs = () => picked.size ? { members: Array.from(picked), date: date.value } : null;
+    paint();
+  }
+  btn.addEventListener('click', () => {
+    const a = getArgs();
+    if (!a) return showErr(box, 'Pick who you met with.');
+    call('saveConnect', [S.code, a, entry ? entry.id : null], btn, box, r => backHome(entry ? 'Connect Meeting updated.' : (r.count > 1 ? r.count + ' Connect Meetings saved.' : 'Connect Meeting saved.')));
+  });
+  render(entry ? 'Edit Connect Meeting' : 'New Connect Meeting', h('div', { class: 'pad' }, h('div', { class: 'card' }, body, field('When?', date)), box, btn));
+}
+
+/* ---------------- closed business */
+function closedForm(entry) {
+  const e = entry || {};
+  const box = errBox();
+  const amt = h('input', { class: 'inp', id: 'ca', inputmode: 'decimal', placeholder: '$0', value: e.amount ? String(e.amount) : '' });
+  const from = memberSelect('cf', e.other, ['Outside ENP']);
+  const note = h('input', { class: 'inp', id: 'cn', maxlength: 150, placeholder: 'What the business was', value: e.note || '' });
+  const btn = h('button', { class: 'btn', type: 'button' }, entry ? 'Save changes' : 'Save closed business');
+  btn.addEventListener('click', () => {
+    if (!(Number(String(amt.value).replace(/[^0-9.]/g, '')) > 0)) return showErr(box, 'Enter the dollar amount.');
+    if (!from.value) return showErr(box, 'Pick who the business came from.');
+    call('saveClosed', [S.code, { amount: amt.value, from: from.value, note: note.value }, entry ? entry.id : null], btn, box, () => backHome(entry ? 'Closed business updated.' : 'Closed business saved.'));
+  });
+  render(entry ? 'Edit Closed Business' : 'New Closed Business', h('div', { class: 'pad' },
+    h('div', { class: 'card' },
+      h('div', { class: 'row' }, h('div', { class: 'amt' }, field('Amount', amt)), h('div', null, field('Thanks to', from))),
+      h('p', { class: 'help', style: 'margin-top:-6px' }, 'Pick “Outside ENP” if it didn’t come from a member.'),
+      field('Note (optional)', note)),
+    box, btn));
+}
+
+/* ---------------- edit or delete lists */
+function list(kind) {
+  const cfg = {
+    intros: { title: 'My Referrals', head: 'My referrals this week', edit: introForm,
+      line: e => [h('div', { style: 'font-size:15px' }, h('strong', null, e.contact)), h('div', { class: 't2' }, 'Referral for ' + e.other)],
+      pill: e => h('span', { class: 'pill' + (e.rating === 'Hot' ? ' hot' : '') }, e.rating),
+      ask: e => 'Delete this referral? ' + e.other + ' gets an email saying it was withdrawn, and it comes out of this week’s numbers.' },
+    connects: { title: 'My Connect Meetings', head: 'My Connect Meetings this week', edit: connectForm,
+      line: e => [h('div', { style: 'font-size:15px' }, h('strong', null, e.other)), h('div', { class: 't2' }, 'Met ' + e.meetingOn)],
+      pill: () => null, ask: () => 'Delete this Connect Meeting? It comes out of this week’s numbers.' },
+    closed: { title: 'My Closed Business', head: 'My closed business this week', edit: closedForm,
+      line: e => [h('div', { style: 'font-size:15px' }, h('strong', null, money(e.amount)), ' from ' + e.other), e.note ? h('div', { class: 't2' }, e.note) : null],
+      pill: () => null, ask: () => 'Delete this closed business? It comes out of this week’s numbers.' }
+  }[kind];
+  const items = S[kind];
+  const box = errBox();
+  const cards = items.map(e => {
+    const conf = h('div', { class: 'confirm hide' });
+    const card = h('div', { class: 'card', style: 'gap:8px' },
+      h('div', { style: 'display:flex;justify-content:space-between;align-items:center' }, h('div', { class: 't2', style: 'font-size:12px' }, e.createdLabel), cfg.pill(e)),
+      cfg.line(e),
+      h('div', { class: 'acts' },
+        h('button', { type: 'button', class: 'edit', onclick: () => cfg.edit(e) }, 'Edit'),
+        h('button', { type: 'button', class: 'del', onclick: () => conf.classList.remove('hide') }, 'Delete')),
+      conf);
+    const yes = h('button', { type: 'button', class: 'yes' }, 'Delete');
+    yes.addEventListener('click', () => call('deleteEntry', [S.code, e.id], yes, box, r => {
+      const m = r.mail;
+      if (m && !m.sent) backHome('Deleted. ' + (m.reason === 'no-email' ? m.to + ' has no email address on file, so they weren\u2019t told it was withdrawn.' : 'The withdrawal email to ' + m.to + ' couldn\u2019t be sent.'), 'warn');
+      else backHome(m ? 'Deleted. ' + m.to + ' was told it was withdrawn.' : 'Deleted.');
+    }));
+    conf.append(cfg.ask(e), h('div', { class: 'acts' }, yes, h('button', { type: 'button', class: 'no', onclick: () => conf.classList.add('hide') }, 'Keep')));
+    return card;
+  });
+  render(cfg.title, h('div', { class: 'pad' },
+    h('div', { class: 'h2' }, cfg.head),
+    h('p', { class: 'help', style: 'margin-top:-8px' }, 'Editable until ' + S.closesLabel + '.' + (kind === 'intros' ? ' Saving an edit sends the member an updated notice.' : '')),
+    box,
+    cards.length ? cards : h('div', { class: 'card' }, h('p', { class: 'help' }, 'Nothing logged yet this week.')),
+    h('button', { class: 'btn ghost', type: 'button', onclick: () => backHome() }, 'Back to home')));
+}
+
+/* ---------------- ask */
+function askForm() {
+  const box = errBox();
+  const cur = S.ask || {};
+  const [ask, acnt] = counted('aa', 90, cur.ask, 'Example: Office managers at dental or medical practices');
+  const [why, wcnt] = counted('aw', 120, cur.why, 'Example: They usually get stuck handling the office’s IT and compliance.');
+  const reuse = h('input', { type: 'checkbox', id: 'ar' });
+  reuse.addEventListener('change', () => {
+    if (!reuse.checked) return;
+    const i = S.lastAsk.indexOf('. ');
+    ask.value = (i > 0 ? S.lastAsk.slice(0, i) : S.lastAsk).slice(0, 90);
+    why.value = (i > 0 ? S.lastAsk.slice(i + 2) : '').slice(0, 120);
+    ask.dispatchEvent(new Event('input')); why.dispatchEvent(new Event('input'));
+  });
+  const btn = h('button', { class: 'btn', type: 'button' }, 'Save my ask');
+  btn.addEventListener('click', () => {
+    if (!ask.value.trim()) return showErr(box, 'Please enter your ask, or reuse last week’s.');
+    call('saveAsk', [S.code, { ask: ask.value, why: why.value, reused: reuse.checked }], btn, box, () => backHome('Your ask is saved.'));
+  });
+  render('My Ask', h('div', { class: 'pad' },
+    h('div', { class: 'card' },
+      h('div', null, h('label', { class: 'lbl', for: 'aa' }, 'Who do you want to meet, or what do you need?'), h('p', { class: 'help', style: 'margin-bottom:8px' }, 'A name, a company, or a job title works best.'), ask, acnt),
+      h('div', null, h('label', { class: 'lbl', for: 'aw' }, 'Why them? What should we listen for? ', h('span', { class: 'opt' }, '(optional)')), why, wcnt),
+      S.lastAsk ? h('label', { class: 'chk' }, reuse, h('span', null, h('strong', null, 'Reuse last week’s ask'), h('br'), h('span', { class: 'opt' }, '“' + S.lastAsk + '”'))) : null),
+    h('div', { style: 'background:#e8edf4;border-radius:12px;padding:16px;font-size:14px;line-height:1.5' }, h('b', { style: 'color:#1D355F;display:block;margin-bottom:4px' }, 'What makes a good ask'), '“Anyone who needs cleaning” is hard to act on. “Property managers with 10 or more rentals in Boardman” puts one specific person in everyone’s head.'),
+    box, btn,
+    h('p', { class: 'note' }, 'Change it as often as you like until ' + S.closesLabel + '. No ask this week? Your last one carries over, marked as a repeat.')));
+}
+
+/* ---------------- guests and community hours */
+function countersForm() {
+  const box = errBox();
+  const v = { community: S.community };
+  const ctr = (k, label, sub, step) => {
+    const out = h('span', null, String(v[k]));
+    const bump = d => { v[k] = Math.max(0, Math.round((v[k] + d) * 2) / 2); out.textContent = v[k]; };
+    return h('div', { class: 'ctr' }, h('div', null, h('div', { class: 'k' }, label), h('div', { class: 's' }, sub)),
+      h('div', { class: 'stp' }, h('button', { type: 'button', 'aria-label': 'Less', onclick: () => bump(-step) }, '−'), out, h('button', { type: 'button', 'aria-label': 'More', onclick: () => bump(step) }, '+')));
+  };
+  const btn = h('button', { class: 'btn', type: 'button' }, 'Save');
+  btn.addEventListener('click', () => call('saveCounters', [S.code, v], btn, box, () => backHome('Community hours saved.')));
+  render('Community Hours', h('div', { class: 'pad' },
+    h('p', { class: 'help' }, 'Your total for this week. Change it anytime before ' + S.closesLabel + '.'),
+    h('div', { class: 'card' }, ctr('community', 'Community hours', 'Volunteering and service', 0.5)),
+    box, btn));
+}
+
+/* ---------------- guests a member invited */
+function guestForm(msg) {
+  const box = errBox();
+  const mk = (id, ph, o) => h('input', Object.assign({ class: 'inp', id: id, placeholder: ph || '', autocomplete: 'off' }, o || {}));
+  const nm = mk('g_n', 'First and last name', { maxlength: 80 }), bz = mk('g_b', 'Company', { maxlength: 100 }), pr = mk('g_p', 'What they do, e.g. Realtor', { maxlength: 60 }),
+    ph = mk('g_ph', '', { inputmode: 'tel', maxlength: 40 }), em = mk('g_e', 'name@company.com', { inputmode: 'email', autocapitalize: 'off', maxlength: 120 }),
+    nt = mk('g_nt', 'Optional: which Wednesday, how you know them', { maxlength: 200 });
+  const btn = h('button', { class: 'btn', type: 'button' }, 'Register guest');
+  btn.addEventListener('click', () => {
+    if (!nm.value.trim()) return showErr(box, 'Enter your guest’s name.');
+    if (!ph.value.trim() && !em.value.trim()) return showErr(box, 'Enter a phone number or an email for your guest.');
+    call('saveGuest', [S.code, { name: nm.value, business: bz.value, profession: pr.value, phone: ph.value, email: em.value, note: nt.value }], btn, box,
+      () => guestForm(nm.value.trim() + ' is registered. Thanks for inviting them!'));
+  });
+  const mine = S.guestList || [];
+  const items = mine.map(g => {
+    const conf = h('div', { class: 'confirm hide' });
+    const yes = h('button', { type: 'button', class: 'yes' }, 'Delete');
+    yes.addEventListener('click', () => call('deleteEntry', [S.code, g.id], yes, box, () => guestForm('Removed ' + g.other + '.')));
+    conf.append('Remove ' + g.other + '? They come off this week’s count, and off the visitor list if nobody has followed up yet.', h('div', { class: 'acts' }, yes, h('button', { type: 'button', class: 'no', onclick: () => conf.classList.add('hide') }, 'Keep')));
+    return h('div', { class: 'card', style: 'gap:6px' }, h('div', { style: 'font-size:15px' }, h('strong', null, g.other)),
+      h('div', { class: 't2' }, [g.description, g.phone, g.email].filter(String).join(' · ')),
+      h('div', { class: 'acts' }, h('button', { type: 'button', class: 'del', onclick: () => conf.classList.remove('hide') }, 'Delete')), conf);
+  });
+  render('Invite a Guest', h('div', { class: 'pad' },
+    msg ? h('div', { class: 'ok' }, msg) : null,
+    h('p', { class: 'help' }, 'Register each person you invite. They go on ENP’s visitor list so the Membership Coordinator can follow up, and they count toward your guests this week.'),
+    h('div', { class: 'card' }, field('Guest’s name', nm), field('Company', bz), field('Profession (optional)', pr), field('Phone', ph), field('Email', em), field('Note', nt),
+      h('p', { class: 'help', style: 'margin-top:-6px' }, 'A phone number or an email is required.')),
+    box, btn,
+    h('div', { class: 'sect' }, 'REGISTERED THIS WEEK'),
+    items.length ? items : h('div', { class: 'card' }, h('p', { class: 'help' }, 'No guests registered yet this week.')),
+    h('button', { class: 'btn ghost', type: 'button', onclick: () => backHome() }, 'Back to home')));
+}
+
+$('who').textContent = S.name + ', ' + S.profession;
+$('homeBtn').addEventListener('click', () => backHome());
+home();
+</script>
+<!--
+Version history
+1.92 2026-12-08  Meeting manager: planned times read correctly when the Sheet stores the start as a time (was NaN:NaN);
+                 Weekly Ask shows Member x of y and the timer, with no names (members go around the room).
+1.91 2026-12-08  Schedule manager uses the Rotation and Rotation topic columns (Hot Seat on Week 3); swap part Rotation.
+1.9  2026-12-08  New meeting format: Introductions shown as Referrals; Invite a guest (register name, company, phone,
+                 email) replaces the guest count; Community hours on their own; ask screen and directory asks removed;
+                 Schedule manager without Spotlights, Hot Seat on Week 3; Meeting manager with Weekly Ask (60 seconds
+                 per member, Next person) and the door prize drawing.
+1.8  2026-12-02  Member directory on the home screen: search, "haven't met" filter, contact details with call/text/email,
+                 current ask, and shortcuts to log a Connect Meeting or introduce someone to that member.
+1.7  2026-12-01  Cancel and restore a meeting from the Schedule manager. Membership manager (renewal date, renewal
+                 approved, pre-renewal interview, six-month review, end membership, member emails, log). Meeting manager
+                 (running order with segment and Spotlight timers, behind/ahead indicator, today's visitors).
+1.6  2026-12-01  My history (past 30 days and year for every stat, tap through to the entries and to each introduction).
+                 Settings page for the Admin role, Roster manager (VP) and Schedule manager (President).
+1.5  2026-12-01  Attended replaces Here/Present. My attendance on every member's home screen. Attendance tool: member
+                 history, cancel a meeting with a reason (optionally moving the schedule back a week) and restore it,
+                 coming meeting shown for marking excused ahead of time.
+1.4  2026-12-01  Attendance tool: pick a meeting, see each member's status and counts, change status, sub name, late,
+                 left early and a note.
+1.33 2026-12-01  Added visitors start as Inquiry received.
+1.32 2026-12-01  Closed-status note built from the server's list; Do not contact hides Send email and shows a notice.
+1.31 2026-12-01  Closed statuses (from the server) never show a follow-up as due and move to a Closed filter.
+1.3  2026-12-01  Send email: Write my own, templates grouped (visitor follow-up, application), attach the application to
+                 any email, status after sending comes from the template. Add to Roster screen (also opens when Status is
+                 changed to Joined): copies the visitor's details into a new member and can email their check-in link.
+1.2  2026-12-01  Visitors tool: searchable, filterable visitor list; details page with every field editable, call and
+                 text buttons and the email log; add a visitor; send one of the four template emails, edited on screen,
+                 with the status updated afterward.
+1.11 2026-12-01  Leadership page lists the tools the member's role allows (from the server) instead of a fixed list.
+1.1  2026-12-01  Leadership section for the Vice President: Leadership home and the Group numbers report (live
+                 version of the printed numbers sheet, any of the last nine weeks).
+1.0  2026-11-30  Rewrite: home screen with eight actions (new / edit or delete for introductions, Connect Meetings and
+                 closed business; my ask; guests and hours). Each entry saves on its own; introductions show whether
+                 the member was emailed.
+0.1  2026-11-24  Initial version: two-step weekly check-in and confirmation.
+-->
+<div id="enpBoot" style="font-family:Arial,sans-serif;padding:40px 24px;max-width:440px;margin:auto;color:#1a1f2b;text-align:center">
+  <p id="enpBootMsg" style="color:#5a6170">Loading your ENP check-in page…</p>
+</div>
+<script>
+(function () {
+  var q = new URLSearchParams(location.search), box = document.getElementById('enpBoot'), msg = document.getElementById('enpBootMsg');
+  if (q.get('kiosk')) { location.replace('kiosk.html' + location.search); return; }
+  function fail(html) { msg.innerHTML = html; msg.style.color = '#1a1f2b'; }
+  function start() {
+    msg.textContent = 'Loading your ENP check-in page…';
+    __ENP.rpc('bootMember', [(q.get('k') || '').trim()]).then(function (data) {
+      window.__ENP_S = data;
+      box.parentNode.removeChild(box);
+      var s = document.createElement('script');
+      s.textContent = document.getElementById('enpApp').textContent;
+      document.body.appendChild(s);
+    }, function (e) {
+      if (/^BAD_/.test(e.message)) fail('<h2 style="color:#1D355F">This link isn\u2019t valid</h2><p>Use the personal check-in link ENP sent you. If it stopped working, ask the Membership Coordinator for a new one.</p>');
+      else { fail('<b>' + e.message.replace(/</g, '&lt;') + '</b><br><br><button type="button" id="enpRetry" style="font-size:16px;padding:10px 18px">Try again</button>');
+             document.getElementById('enpRetry').onclick = start; }
+    });
+  }
+  if (!(q.get('k') || '').trim()) fail('<h2 style="color:#1D355F">This link isn\u2019t valid</h2><p>Use the personal check-in link ENP sent you. If it stopped working, ask the Membership Coordinator for a new one.</p>'); else start();
+})();
+</script>
+</body>
+</html>
