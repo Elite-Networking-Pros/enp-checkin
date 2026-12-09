@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ENP Check-In</title>
 <meta charset="utf-8">
-<!-- ENP Check-In form. Version 1.93 (history at end of file). -->
+<!-- ENP Check-In form. Version 2.0 (history at end of file). -->
 <style>
   * { box-sizing: border-box; }
   body { margin: 0; background: #f4f6fa; font-family: Arial, Helvetica, sans-serif; color: #1a1f2b; }
@@ -193,7 +193,9 @@ function mailNote(m) {
 function home() {
   const closed = S.closed.reduce((t, c) => t + c.amount, 0);
   const tile = (b, s, fn, pri) => h('button', { type: 'button', class: 'tile' + (pri ? ' pri' : ''), onclick: fn }, h('b', null, b), h('span', null, s));
-  const group = (t, a, b) => h('div', null, h('div', { class: 'grp' }, t), h('div', { class: 'grid' }, a, b));
+  // A group of tiles, two per row; an odd last tile spans the row.
+  const group = (t, ...tiles) => { if (tiles.length % 2) tiles[tiles.length - 1].style.gridColumn = '1 / -1'; return h('div', null, h('div', { class: 'grp' }, t), h('div', { class: 'grid' }, tiles)); };
+  const askNow = S.ask || S.lastAskParts;
   const n = (k, w) => k === 1 ? '1 entry' : k + ' entries';
   render('ENP Check-In',
     h('div', { class: 'band' }, 'This week counts toward ', h('strong', null, S.meetingLabel), h('br'), 'Week closes ' + S.closesLabel),
@@ -207,8 +209,8 @@ function home() {
       group('CONNECT MEETINGS', tile('New', 'Log a meeting', () => connectForm(), true), tile('Edit or delete', n(S.connects.length), () => list('connects'))),
       group('CLOSED BUSINESS', tile('New', 'Log a thank-you', () => closedForm(), true), tile('Edit or delete', n(S.closed.length), () => list('closed'))),
       group('THIS WEEK', tile('Invite a guest', (S.guestList || []).length ? (S.guestList.length === 1 ? '1 guest registered' : S.guestList.length + ' guests registered') : 'Register who you invited', () => guestForm()), tile('Community hours', S.community + (S.community === 1 ? ' hour' : ' hours') + ' this week', countersForm)),
-      h('div', null, h('div', { class: 'grp' }, 'ENP MEMBERS'), h('div', { class: 'grid', style: 'grid-template-columns:1fr' }, tile('Member directory', 'Contact details and Connect Meetings', () => directory()))),
-      group('MY RECORD', tile('My history', 'Past month and year', () => myHistoryView()), tile('My attendance', 'Every meeting since you joined', () => myAttendance())),
+      group('ENP MEMBERS', tile('Member directory', 'Contact details, asks and Connect Meetings', () => directory()), tile('My ask', askNow ? askNow.ask : 'Who you want to meet', askForm)),
+      group('MY RECORD', tile('My slips', 'Every slip given and received', () => slipsView()), tile('My history', 'Past month and year', () => myHistoryView()), tile('My attendance', 'Every meeting since you joined', () => myAttendance())),
       S.tools && S.tools.length ? h('div', null, h('div', { class: 'grp' }, 'LEADERSHIP'), h('div', { class: 'grid', style: 'grid-template-columns:1fr' }, tile('Leadership', S.tools.map(t => t.label).join(', '), adminHome, true))) : null,
       h('p', { class: 'note' }, 'Entries can be changed until the week closes. After that they’re locked into that week’s numbers.')));
   flash = null;
@@ -467,8 +469,14 @@ function directoryCard(m) {
       m.email ? h('a', { href: 'mailto:' + m.email }, 'Email') : null),
     h('div', { class: 'card' },
       h('div', null, h('div', { style: 'font-size:20px;font-weight:700;color:#1D355F' }, m.name), h('div', { class: 't2' }, [m.title, m.business].filter(String).join(', '))),
-      row('Category', m.profession), row('Phone', m.phone), row('Email', m.email), row('Address', m.address),
+      row('Category', m.profession), row('Phone', m.phone), row('Email', m.email),
       row('Officer role', m.role), row('Member since', m.joined ? niceDate(m.joined) : '')),
+    h('div', { class: 'card' },
+      h('div', { class: 'grp', style: 'margin:0' }, (m.me ? 'MY' : first.toUpperCase() + '’S') + ' ASK'),
+      m.ask ? h('div', { style: 'font-size:16px;font-weight:700;color:#1D355F' }, m.ask) : h('p', { class: 'help' }, m.me ? 'You haven’t entered an ask yet.' : first + ' hasn’t entered an ask yet.'),
+      m.ask && m.why ? h('div', { style: 'font-size:14px;line-height:1.5' }, m.why) : null,
+      m.ask ? h('div', { class: 't2' }, 'Entered for the meeting on ' + niceDate(m.askWeek)) : null,
+      m.me ? h('button', { class: 'btn ghost', type: 'button', onclick: askForm }, m.ask ? 'Update my ask' : 'Enter my ask') : null),
     !m.me ? h('div', { class: 'card' }, h('p', { class: 'help' }, m.met ? 'You’ve had a Connect Meeting with ' + first + ' in the ' + span + '.' : 'You haven’t had a Connect Meeting with ' + first + ' in the ' + span + '.'),
       h('button', { class: 'btn ghost', type: 'button', onclick: () => connectForm(null, m.name) }, 'Log a Connect Meeting with ' + first),
       h('button', { class: 'btn ghost', type: 'button', onclick: () => introForm(null, m.name) }, 'Send ' + first + ' a referral')) : null,
@@ -481,6 +489,62 @@ function load(title, fn, args, then, back) {
   google.script.run.withSuccessHandler(then)
     .withFailureHandler(e => render(title, h('div', { class: 'pad' }, h('div', { class: 'err' }, (e && e.message) || 'That couldn’t be loaded.'),
       h('button', { class: 'btn ghost', type: 'button', onclick: back || adminHome }, 'Back'))))[fn](...args);
+}
+
+/* ---------------- My slips (every member): all slips given and received, filtered by type and time */
+let SL = null, slTab = 'given', slType = 'all', slRange = '30', slFrom = '', slTo = '';
+const SLIP_TYPES = [['all', 'All slips'], ['referral', 'Referrals'], ['connect', 'Connect Meetings'], ['closed', 'Closed business']];
+const SLIP_RANGES = [['7', 'Last week'], ['30', 'Last month'], ['90', 'Last 90 days'], ['365', 'Last year'], ['all', 'All time'], ['custom', 'Custom dates']];
+function slipsView() { load('My Slips', 'mySlips', [S.code], d => { SL = d; showSlips(); }, () => backHome()); }
+function showSlips() {
+  const back = (n) => { const p = SL.today.split('-').map(Number), d = new Date(p[0], p[1] - 1, p[2] - n); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+  const sel = (id, opts, val) => { const s = h('select', { class: 'inp', id: id }, opts.map(([v, t]) => h('option', { value: v }, t))); s.value = val; return s; };
+  const tabs = h('div', { class: 'seg' },
+    [['given', 'Slips given'], ['received', 'Slips received']].map(([k, t]) => h('button', { type: 'button', class: slTab === k ? 'on' : '', onclick: () => { slTab = k; showSlips(); } }, t + ' (' + SL[k].length + ')')));
+  const ty = sel('sl_t', SLIP_TYPES, slType), rg = sel('sl_r', SLIP_RANGES, slRange);
+  const fr = h('input', { class: 'inp', type: 'date', id: 'sl_f', value: slFrom }), to = h('input', { class: 'inp', type: 'date', id: 'sl_to', value: slTo });
+  const custom = h('div', { style: 'display:flex;gap:8px' }, h('div', { style: 'flex:1' }, h('label', { class: 'lbl', for: 'sl_f' }, 'From'), fr), h('div', { style: 'flex:1' }, h('label', { class: 'lbl', for: 'sl_to' }, 'To'), to));
+  const sum = h('p', { class: 'help' }), box = h('div', { style: 'display:flex;flex-direction:column;gap:8px' });
+  const name = { referral: 'Referral', connect: 'Connect Meeting', closed: 'Closed business' };
+  const paint = () => {
+    slType = ty.value; slRange = rg.value; slFrom = fr.value; slTo = to.value;
+    custom.style.display = slRange === 'custom' ? 'flex' : 'none';
+    const lo = slRange === 'all' ? '' : slRange === 'custom' ? slFrom : back(Number(slRange)), hi = slRange === 'custom' ? slTo : '';
+    const rows = SL[slTab].filter(x => (slType === 'all' || x.kind === slType) && (!lo || x.date > lo || (slRange === 'custom' && x.date === lo)) && (!hi || x.date <= hi));
+    const cnt = k => rows.filter(x => x.kind === k).length, money$ = rows.filter(x => x.kind === 'closed').reduce((t, x) => t + x.amount, 0);
+    sum.textContent = rows.length + (rows.length === 1 ? ' slip' : ' slips') + (slType === 'all' && rows.length ? ': ' + [[cnt('referral'), 'referral', 'referrals'], [cnt('connect'), 'Connect Meeting', 'Connect Meetings'], [cnt('closed'), 'closed business', 'closed business']].filter(a => a[0]).map(a => a[0] + ' ' + (a[0] === 1 ? a[1] : a[2])).join(', ') : '') + (money$ ? ' · ' + money(money$) + ' closed' : '');
+    box.textContent = '';
+    rows.forEach(x => {
+      const dir = slTab === 'given' ? (x.kind === 'closed' ? 'Thanks to ' : x.kind === 'connect' ? 'With ' : 'To ') : (x.kind === 'connect' ? 'With ' : 'From ');
+      const main = x.kind === 'referral' ? dir + x.who + ': ' + x.contact : x.kind === 'closed' ? money(x.amount) + ' · ' + dir.toLowerCase() + x.who : dir + x.who;
+      box.appendChild(h('button', { type: 'button', class: 'arow', onclick: () => slipDetail(x) },
+        h('div', { class: 'who' }, h('b', null, main), h('span', null, name[x.kind] + ' · ' + x.label.replace(/^\w+, /, ''))),
+        x.kind === 'referral' && x.rating ? h('span', { class: 'pill' + (x.rating === 'Hot' ? ' hot' : '') }, x.rating) : null));
+    });
+    if (!rows.length) box.appendChild(h('div', { class: 'card' }, h('p', { class: 'help' }, slRange === 'custom' && !slFrom && !slTo ? 'Pick a from or to date.' : 'No slips match.')));
+  };
+  [ty, rg, fr, to].forEach(e => e.addEventListener('change', paint));
+  render('My Slips', h('div', { class: 'pad' }, tabs,
+    h('div', null, h('label', { class: 'lbl', for: 'sl_t' }, 'Type of slip'), ty),
+    h('div', null, h('label', { class: 'lbl', for: 'sl_r' }, 'Time frame'), rg), custom,
+    sum, box, h('button', { class: 'btn ghost', type: 'button', onclick: () => backHome() }, 'Back to home')));
+  paint();
+}
+function slipDetail(x) {
+  const given = slTab === 'given';
+  const head = { referral: given ? 'REFERRAL FOR ' : 'REFERRAL FROM ', connect: 'CONNECT MEETING WITH ', closed: given ? 'CLOSED BUSINESS: THANK-YOU TO ' : 'CLOSED BUSINESS: THANK-YOU FROM ' }[x.kind];
+  render('Slip', h('div', { class: 'pad' },
+    h('div', { class: 'card', style: 'gap:6px;font-size:14px;line-height:1.5' },
+      h('div', { class: 'grp', style: 'margin:0' }, head + x.who.toUpperCase()),
+      x.kind === 'referral' ? h('div', null, h('strong', null, x.contact)) : null,
+      x.kind === 'closed' ? h('div', { style: 'font-size:20px;font-weight:700;color:#1D355F' }, money(x.amount)) : null,
+      x.phone ? h('div', null, h('a', { href: 'tel:' + String(x.phone).replace(/[^\d+]/g, '') }, x.phone)) : null,
+      x.email ? h('div', null, h('a', { href: 'mailto:' + x.email }, x.email)) : null,
+      x.description ? h('div', { class: 't2' }, x.description) : null,
+      x.rating ? h('div', null, h('span', { class: 'pill' + (x.rating === 'Hot' ? ' hot' : '') }, x.rating)) : null,
+      x.note ? h('div', { class: 't2' }, x.note) : null,
+      h('div', { class: 't2' }, x.label)),
+    h('button', { class: 'btn ghost', type: 'button', onclick: showSlips }, 'Back to My slips')));
 }
 
 /* ---------------- My history (every member) */
@@ -1245,30 +1309,22 @@ function list(kind) {
 /* ---------------- ask */
 function askForm() {
   const box = errBox();
-  const cur = S.ask || {};
+  const cur = S.ask || S.lastAskParts || {};
   const [ask, acnt] = counted('aa', 90, cur.ask, 'Example: Office managers at dental or medical practices');
   const [why, wcnt] = counted('aw', 120, cur.why, 'Example: They usually get stuck handling the office’s IT and compliance.');
-  const reuse = h('input', { type: 'checkbox', id: 'ar' });
-  reuse.addEventListener('change', () => {
-    if (!reuse.checked) return;
-    const i = S.lastAsk.indexOf('. ');
-    ask.value = (i > 0 ? S.lastAsk.slice(0, i) : S.lastAsk).slice(0, 90);
-    why.value = (i > 0 ? S.lastAsk.slice(i + 2) : '').slice(0, 120);
-    ask.dispatchEvent(new Event('input')); why.dispatchEvent(new Event('input'));
-  });
   const btn = h('button', { class: 'btn', type: 'button' }, 'Save my ask');
   btn.addEventListener('click', () => {
-    if (!ask.value.trim()) return showErr(box, 'Please enter your ask, or reuse last week’s.');
-    call('saveAsk', [S.code, { ask: ask.value, why: why.value, reused: reuse.checked }], btn, box, () => backHome('Your ask is saved.'));
+    if (!ask.value.trim()) return showErr(box, 'Please enter your ask.');
+    const same = !S.ask && S.lastAskParts && ask.value.trim() === String(S.lastAskParts.ask || '').trim() && why.value.trim() === String(S.lastAskParts.why || '').trim();
+    call('saveAsk', [S.code, { ask: ask.value, why: why.value, reused: same }], btn, box, () => backHome('Your ask is saved. Members see it on your page in the Member Directory.'));
   });
   render('My Ask', h('div', { class: 'pad' },
     h('div', { class: 'card' },
       h('div', null, h('label', { class: 'lbl', for: 'aa' }, 'Who do you want to meet, or what do you need?'), h('p', { class: 'help', style: 'margin-bottom:8px' }, 'A name, a company, or a job title works best.'), ask, acnt),
-      h('div', null, h('label', { class: 'lbl', for: 'aw' }, 'Why them? What should we listen for? ', h('span', { class: 'opt' }, '(optional)')), why, wcnt),
-      S.lastAsk ? h('label', { class: 'chk' }, reuse, h('span', null, h('strong', null, 'Reuse last week’s ask'), h('br'), h('span', { class: 'opt' }, '“' + S.lastAsk + '”'))) : null),
+      h('div', null, h('label', { class: 'lbl', for: 'aw' }, 'Why them? What should we listen for? ', h('span', { class: 'opt' }, '(optional)')), why, wcnt)),
     h('div', { style: 'background:#e8edf4;border-radius:12px;padding:16px;font-size:14px;line-height:1.5' }, h('b', { style: 'color:#1D355F;display:block;margin-bottom:4px' }, 'What makes a good ask'), '“Anyone who needs cleaning” is hard to act on. “Property managers with 10 or more rentals in Boardman” puts one specific person in everyone’s head.'),
     box, btn,
-    h('p', { class: 'note' }, 'Change it as often as you like until ' + S.closesLabel + '. No ask this week? Your last one carries over, marked as a repeat.')));
+    h('p', { class: 'note' }, 'Your latest ask shows on your page in the Member Directory. Update it whenever it changes.')));
 }
 
 /* ---------------- guests and community hours */
@@ -1336,6 +1392,8 @@ home();
 </script>
 <!--
 Version history
+2.0  2026-12-09  My slips page (given and received tabs, type and time-frame filters, custom dates); My ask back on the
+                 home page and on each member's directory page; address removed from the directory.
 1.93 2026-12-08  Invite a guest: pick which meeting, and email them an invitation (on by default).
 1.92 2026-12-08  Meeting manager: planned times read correctly when the Sheet stores the start as a time (was NaN:NaN);
                  Weekly Ask shows Member x of y and the timer, with no names (members go around the room).
