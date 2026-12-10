@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ENP Check-In</title>
 <meta charset="utf-8">
-<!-- ENP Check-In form. Version 2.0 (history at end of file). -->
+<!-- ENP Check-In form. Version 2.1 (history at end of file). -->
 <style>
   * { box-sizing: border-box; }
   body { margin: 0; background: #f4f6fa; font-family: Arial, Helvetica, sans-serif; color: #1a1f2b; }
@@ -475,7 +475,7 @@ function directoryCard(m) {
       h('div', { class: 'grp', style: 'margin:0' }, (m.me ? 'MY' : first.toUpperCase() + '’S') + ' ASK'),
       m.ask ? h('div', { style: 'font-size:16px;font-weight:700;color:#1D355F' }, m.ask) : h('p', { class: 'help' }, m.me ? 'You haven’t entered an ask yet.' : first + ' hasn’t entered an ask yet.'),
       m.ask && m.why ? h('div', { style: 'font-size:14px;line-height:1.5' }, m.why) : null,
-      m.ask ? h('div', { class: 't2' }, 'Entered for the meeting on ' + niceDate(m.askWeek)) : null,
+      m.ask ? h('div', { class: 't2' }, 'Entered on ' + niceDate(m.askEntered || m.askWeek)) : null,
       m.me ? h('button', { class: 'btn ghost', type: 'button', onclick: askForm }, m.ask ? 'Update my ask' : 'Enter my ask') : null),
     !m.me ? h('div', { class: 'card' }, h('p', { class: 'help' }, m.met ? 'You’ve had a Connect Meeting with ' + first + ' in the ' + span + '.' : 'You haven’t had a Connect Meeting with ' + first + ' in the ' + span + '.'),
       h('button', { class: 'btn ghost', type: 'button', onclick: () => connectForm(null, m.name) }, 'Log a Connect Meeting with ' + first),
@@ -718,10 +718,14 @@ function scheduleEdit(r, msg) {
   const save = h('button', { class: 'btn', type: 'button' }, 'Save');
   save.addEventListener('click', () => { const f = {}; Object.keys(F).forEach(k => f[k] = F[k].value); call('scheduleSave', [S.code, r.date, f], save, box, d => { SD = d; scheduleEdit(d.rows.find(x => x.date === r.date), 'Saved.'); }); });
   // swap with another meeting
-  const other = h('select', { class: 'inp', id: 's_swap' }, SD.rows.filter(x => x.date !== r.date && !x.past).map(x => h('option', { value: x.date }, x.label)));
-  const parts = [['speaker', 'Speaker'], ['rotation', 'Rotation'], ['topic', 'Topic']].map(([k, t]) => { const c = h('input', { type: 'checkbox', value: k }); c.checked = k === 'speaker'; return { k, t, c }; });
-  const swap = h('button', { class: 'btn ghost', type: 'button' }, 'Swap');
-  swap.addEventListener('click', () => call('scheduleSwap', [S.code, r.date, other.value, parts.filter(p => p.c.checked).map(p => p.k)], swap, box, d => { SD = d; scheduleEdit(d.rows.find(x => x.date === r.date), 'Swapped with ' + other.options[other.selectedIndex].text + '.'); }));
+  const other = h('select', { class: 'inp', id: 's_swap' }, SD.rows.filter(x => x.date !== r.date && !x.past && x.Week !== 'Skip' && x.Week !== 'Canceled').map(x => h('option', { value: x.date }, x.label + ': ' + (x.Speaker || 'no speaker'))));
+  const swap = h('button', { class: 'btn ghost', type: 'button' }, 'Swap speakers');
+  swap.addEventListener('click', () => call('scheduleSwap', [S.code, r.date, other.value, ['speaker']], swap, box, d => { SD = d; scheduleEdit(d.rows.find(x => x.date === r.date), 'Speakers swapped with ' + other.options[other.selectedIndex].text.replace(/:.*/, '') + '.'); }));
+  const push = h('button', { class: 'btn ghost', type: 'button' }, 'Push speakers one week later');
+  push.addEventListener('click', () => {
+    if (!confirm((r.Speaker || 'This meeting\u2019s speaker') + ' and every speaker after them move one meeting later (Skip and canceled weeks are passed over). This meeting\u2019s speaker slot will be empty. Go ahead?')) return;
+    call('schedulePush', [S.code, r.date], push, box, d => { SD = d; scheduleEdit(d.rows.find(x => x.date === r.date), 'Speakers pushed one week later. This meeting\u2019s speaker slot is open: enter the new speaker above and Save.'); });
+  });
   render(r.label, h('div', { class: 'pad' },
     msg ? h('div', { class: 'ok' }, msg) : null,
     canceled ? h('div', { class: 'warn' }, 'This meeting was canceled. Restore it from the Attendance tool to change its type.') : null,
@@ -744,7 +748,9 @@ function scheduleEdit(r, msg) {
         return [field('Why is it canceled?', reason), h('label', { class: 'chk' }, sh, h('span', null, h('strong', null, 'Move the schedule back a week'), h('br'), h('span', { class: 'opt' }, 'The speaker moves to the next meeting; later speakers move down one week.'))),
           h('p', { class: 'help' }, 'Same as canceling from the Attendance tool: nobody is marked absent for it.'), b]; })()),
     h('div', { class: 'sect' }, 'MOVE THINGS AROUND'),
-    h('div', { class: 'card' }, field('Swap with', other), h('div', { style: 'display:flex;flex-wrap:wrap;gap:12px' }, parts.map(p => h('label', { class: 'chk' }, p.c, h('span', null, p.t)))), swap),
+    h('div', { class: 'card' }, field('Swap this meeting’s speaker with', other), swap),
+    r.past || r.Week === 'Skip' || canceled ? null : h('div', { class: 'card' },
+      h('p', { class: 'help' }, 'Opens this meeting’s speaker slot, for an outside speaker for example. ' + (r.Speaker ? r.Speaker + ' and everyone after them move' : 'Everyone after this meeting moves') + ' one meeting later, and a meeting is added at the end if needed.'), push),
     h('button', { class: 'btn ghost', type: 'button', onclick: () => scheduleList() }, 'Back to the schedule')));
 }
 
@@ -1310,8 +1316,8 @@ function list(kind) {
 function askForm() {
   const box = errBox();
   const cur = S.ask || S.lastAskParts || {};
-  const [ask, acnt] = counted('aa', 90, cur.ask, 'Example: Office managers at dental or medical practices');
-  const [why, wcnt] = counted('aw', 120, cur.why, 'Example: They usually get stuck handling the office’s IT and compliance.');
+  const [ask, acnt] = counted('aa', 120, cur.ask, 'Example: Office managers at dental or medical practices');
+  const [why, wcnt] = counted('aw', 200, cur.why, 'Example: They usually get stuck handling the office’s IT and compliance.');
   const btn = h('button', { class: 'btn', type: 'button' }, 'Save my ask');
   btn.addEventListener('click', () => {
     if (!ask.value.trim()) return showErr(box, 'Please enter your ask.');
@@ -1392,6 +1398,8 @@ home();
 </script>
 <!--
 Version history
+2.1  2026-12-10  Schedule manager: Push speakers one week later; Move things around swaps speakers only. Ask limits 120 and
+                 200; the directory shows the date an ask was entered.
 2.0  2026-12-09  My slips page (given and received tabs, type and time-frame filters, custom dates); My ask back on the
                  home page and on each member's directory page; address removed from the directory.
 1.93 2026-12-08  Invite a guest: pick which meeting, and email them an invitation (on by default).
